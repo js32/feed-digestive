@@ -55,7 +55,11 @@ def test_classic_models_do_not_turn_on_vega(fake_laya, qfile):
     calls, _ = fake_laya
     LayaFilter(qfile, model="auto")
     LayaFilter(qfile, model="multilingual")
-    assert all("vega" not in kw for kw in calls["router"])
+    assert all(kw.get("vega") is False for kw in calls["router"])   # Laya 0.5: ausdrücklich aus
+    _, version = fake_laya
+    version["laya"] = "0.4.11"
+    LayaFilter(qfile, model="auto")
+    assert "vega" not in calls["router"][-1]                          # 0.4.11 kennt den Parameter nicht
 
 
 def test_vega_needs_laya_05(fake_laya, qfile):

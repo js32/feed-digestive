@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- With Laya 0.5 the classic models now switch off the vega lane explicitly (Laya turns it on by itself when
+  vegaml is installed). Note: in a real deployment, Laya 0.5.3 with `LAYA_MODEL=auto` ran out of memory at 3 GB
+  where 0.4.11 had worked – keep `LAYA_VERSION` at 0.4.11 unless you have RAM to spare.
 - Container stops in a second instead of after Docker's 10-second grace period: `init: true` in
   `docker-compose.yml` and a handler for the stop signal. Also cleans up finished run processes.
 - **Laya 0.5 to try:** `LAYA_VERSION=0.5.3` in `.env` builds the image with the current Laya (default stays

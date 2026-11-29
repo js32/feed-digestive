@@ -66,6 +66,10 @@ class LayaFilter:
                                  "Image mit LAYA_VERSION=0.5.3 bauen.")
             router_kwargs["vega"] = os.environ.get("LAYA_VEGA_READER") or True
             self.model = "vega"
+        elif self.laya_version.startswith(("0.5", "0.6", "0.7", "0.8", "0.9", "1.")):
+            # Laya 0.5 schaltet den vega-Zweig von selbst ein, sobald vegaml installiert ist – für die
+            # bisherigen Modelle ausdrücklich aus, damit nie unbemerkt das große Lesemodell geladen wird
+            router_kwargs["vega"] = False
         self.router = Router(**router_kwargs)
         log.info("Laya %s, Modell %s", self.laya_version, self.model or "auto")
         self.questions = self._build_questions()
