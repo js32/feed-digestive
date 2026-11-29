@@ -38,6 +38,13 @@ def fake_laya(monkeypatch):
     monkeypatch.setitem(sys.modules, "laya", laya)
     monkeypatch.setitem(sys.modules, "torch", torch)
     version = {"laya": "0.5.3"}
+    import importlib.util
+    real_find_spec = importlib.util.find_spec
+    vegaml = {"installed": True}  # Bild mit WITH_VEGA=1
+    monkeypatch.setattr(importlib.util, "find_spec",
+                        lambda name, *a: (object() if vegaml["installed"] else None) if name == "vegaml"
+                        else real_find_spec(name, *a))
+    calls["vegaml"] = vegaml
     import importlib.metadata as md
     monkeypatch.setattr(md, "version", lambda name: version[name])
     return calls, version
@@ -68,6 +75,16 @@ def test_vega_needs_laya_05(fake_laya, qfile):
     version["laya"] = "0.4.11"
     with pytest.raises(SystemExit, match="0.5"):
         LayaFilter(qfile, model="vega")
+
+
+def test_vega_needs_the_vegaml_package(fake_laya, qfile):
+    from app.laya_filter import LayaFilter
+    calls, _ = fake_laya
+    calls["vegaml"]["installed"] = False  # Standard-Image: WITH_VEGA=0
+    with pytest.raises(SystemExit, match="WITH_VEGA=1"):
+        LayaFilter(qfile, model="vega")
+    LayaFilter(qfile, model="auto")  # die bisherigen Modelle brauchen vegaml nicht
+    assert calls["router"][-1]["vega"] is False
 
 
 def test_vega_routes_every_request_to_vega(fake_laya, qfile, monkeypatch):
