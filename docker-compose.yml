@@ -26,6 +26,8 @@ services:
         WITH_EMBEDDINGS: "${WITH_EMBEDDINGS:-1}"
         # Laya-Version: 0.4.11 (bewährt) oder 0.5.3 (zum Ausprobieren, kann LAYA_MODEL=vega)
         LAYA_VERSION: "${LAYA_VERSION:-0.4.11}"
+        # 1 = zusätzlich die vega-Engine von Laya 0.5 (LAYA_MODEL=vega); braucht 3+ GB RAM
+        WITH_VEGA: "${WITH_VEGA:-0}"
     image: feed-digestive:local
     container_name: feed-digestive
     restart: unless-stopped

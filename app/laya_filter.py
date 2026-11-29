@@ -63,7 +63,10 @@ class LayaFilter:
             # bisherigen Encoder – braucht deutlich mehr RAM und Zeit, siehe README
             if not self.laya_version.startswith(("0.5", "0.6", "0.7", "0.8", "0.9", "1.")):
                 raise SystemExit(f"LAYA_MODEL=vega braucht Laya 0.5 oder neuer (installiert: {self.laya_version}). "
-                                 "Image mit LAYA_VERSION=0.5.3 bauen.")
+                                 "Image mit LAYA_VERSION=0.5.3 und WITH_VEGA=1 bauen.")
+            import importlib.util
+            if importlib.util.find_spec("vegaml") is None:
+                raise SystemExit("LAYA_MODEL=vega braucht das Paket vegaml. Image mit WITH_VEGA=1 bauen.")
             router_kwargs["vega"] = os.environ.get("LAYA_VEGA_READER") or True
             self.model = "vega"
         elif self.laya_version.startswith(("0.5", "0.6", "0.7", "0.8", "0.9", "1.")):

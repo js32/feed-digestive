@@ -249,7 +249,7 @@ alone needs a bit over 3 GB of RAM (0.8 billion parameters × 4 bytes), and it i
 encoders. To try it without touching your daily runs:
 
 ```bash
-# .env: LAYA_VERSION=0.5.3   (the classic models keep working the same way)
+# .env: LAYA_VERSION=0.5.3 and WITH_VEGA=1   (the classic models keep working the same way)
 sh deploy/update.sh
 docker compose exec digest python -m app laya-try auto 20   # your current setup, as a baseline
 docker compose exec digest python -m app laya-try vega 20   # the same 20 articles with vega
@@ -258,7 +258,10 @@ docker compose exec digest python -m app laya-try vega 20   # the same 20 articl
 `laya-try` takes the articles Mistral scored most recently, fetches their text from your reader and
 reports time per article, peak memory, and how well the pre-filter's ranking matches Mistral's
 scores – which is what matters: does the pre-filter let through what Mistral rates highly? Nothing
-is saved. Switch with `LAYA_MODEL=vega` only if vega clearly wins and your server has the RAM
+is saved. In a real deployment vega took about 200 s per article and nearly 5 GB of RAM, and its ranking
+barely matched Mistral's; Laya 0.5.3 with the classic models also needed more than 3 GB. The vega add-on
+package (`vegaml`) changes almost daily and has had releases removed from PyPI, so 0.5.x is for
+experiments only. Switch with `LAYA_MODEL=vega` only if vega clearly wins and your server has the RAM
 (raise `DIGEST_MEM_LIMIT` accordingly). `LAYA_VEGA_READER=4b` selects the larger reader – far too
 big for a small server.
 
@@ -621,7 +624,8 @@ don't touch.
 
 | Setting | Default | Description |
 |---|---|---|
-| `LAYA_VERSION` | `0.4.11` | Laya version in the image: `0.4.11` (proven) or `0.5.3` (newer, adds `LAYA_MODEL=vega`). Needs `docker compose build` (`deploy/update.sh` does that). |
+| `LAYA_VERSION` | `0.4.11` | Laya version in the image: `0.4.11` (proven) or `0.5.3` (newer). With 0.5.3 the classic models needed more than 3 GB in practice – raise `DIGEST_MEM_LIMIT` to `4g`. Needs `docker compose build` (`deploy/update.sh` does that). |
+| `WITH_VEGA` | `0` | With `LAYA_VERSION=0.5.3`: also install Laya's vega engine (package `vegaml`) for `LAYA_MODEL=vega`. Off by default – vega is slow and large on a CPU, and its package changes almost daily. |
 | `WITH_LAYA` | `1` | Build the image with Laya (PyTorch CPU, ~1 GB larger). `0` for a slim image if you use `PREFILTER=embeddings` or `none`. Needs `docker compose build`. Versions of PyTorch, transformers & co. are pinned in `constraints-laya.txt`, so a rebuild doesn't silently pull a new PyTorch. |
 | `WITH_EMBEDDINGS` | `1` | Build the image with fastembed (~200 MB), needed for `PREFILTER=embeddings` and `EMBEDDINGS=true`. |
 | `DIGEST_MEM_LIMIT` | `3g` | Memory limit for the digest container. |

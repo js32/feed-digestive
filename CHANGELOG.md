@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Laya 0.5.x without vega: the image installs Laya's vega engine (`vegaml`) only with `WITH_VEGA=1`. So
+  `LAYA_VERSION=0.5.3` gives the current Laya with the classic models and none of vega's moving parts.
+- `constraints-laya.txt` no longer pins `vegaml`: its publisher deleted versions 0.17–0.19 from PyPI, which made
+  `LAYA_VERSION=0.5.3` unbuildable. Laya 0.5.x stays an experiment; 0.4.11 remains the default.
 - With Laya 0.5 the classic models now switch off the vega lane explicitly (Laya turns it on by itself when
   vegaml is installed). Note: in a real deployment, Laya 0.5.3 with `LAYA_MODEL=auto` ran out of memory at 3 GB
   where 0.4.11 had worked – keep `LAYA_VERSION` at 0.4.11 unless you have RAM to spare.
