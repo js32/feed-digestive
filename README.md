@@ -277,7 +277,8 @@ includes it; build with `WITH_EMBEDDINGS=0` to leave it out). A small multilingu
 turns every candidate into a vector, locally on the CPU in a few seconds. That gives you:
 
 - **One story, one entry:** if two articles tell the same story, e.g. an English and a German
-  report on the same event, only the better scored one is kept (`DEDUP_SIMILARITY`).
+  report on the same event, only the better scored one is kept (`DEDUP_SIMILARITY`),
+  and a story from the digests of the last two weeks doesn't come back from another source (`DEDUP_DAYS`).
 - **"Ähnlich zu deinem Stern":** each article shows the starred article it most resembles, if any
   is close enough (`SIMILAR_MIN`). Your stars are compared locally and never sent anywhere for this.
   Every comparison is logged with its value (`Stern-Vergleich 0.61: …`), so you can tune the threshold.
@@ -528,6 +529,7 @@ The questions Laya asks are in `config/laya_questions.json`.
 | `EMBEDDINGS` | `false` | `true` enables duplicate detection and "similar to your stars" (always on with `PREFILTER=embeddings`). Needs an image built with `WITH_EMBEDDINGS=1`. |
 | `EMBEDDING_MODEL` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | Any [fastembed model](https://qdrant.github.io/fastembed/examples/Supported_Models/). The multilingual default matches stories across languages. |
 | `DEDUP_SIMILARITY` | `0.75` | Similarity (0–1) from which two articles count as the same story. Lower catches more, but may merge different stories on the same subject. |
+| `DEDUP_DAYS` | `14` | Also compare with the articles shown in the digests of the last N days, other feeds only (series in one feed resemble each other). `0` = only within the same digest. |
 | `SIMILAR_MIN` | `0.55` | Show "Ähnlich zu deinem Stern" from this similarity on. `0` turns it off. |
 
 ### LLM: scoring and excerpts
@@ -649,7 +651,7 @@ don't touch.
 | `docker compose exec digest python -m app laya-report` | evaluate each Laya question against LLM scores, clicks and stars (hit rate, correlation, overlaps, disagreements) |
 | `docker compose exec digest python -m app laya-try MODEL [N]` | measure a Laya model (`auto`, `english`, `multilingual`, `vega`) on your N most recently scored articles: speed, memory, agreement with Mistral |
 | `docker compose exec digest python -m app laya-questions` | write a Laya question catalogue from `interests.md` (never overwrites an existing one) |
-| `sh deploy/update.sh` | update safely: `git pull`, build the new image while the old container keeps working, wait until no digest is running, then restart |
+| `sh deploy/update.sh` | update safely: `git pull`, build the new image (with a fresh Python base image) while the old container keeps working, wait until no digest is running, then restart |
 
 `learn`, `privacy-report`, `opens-report` and `laya-report` are also on the status page under
 **Berichte** – easier to read and copy on a phone than a long terminal output.

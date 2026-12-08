@@ -90,10 +90,21 @@ def load_cache(data_dir: Path) -> dict[str, dict]:
     return cache
 
 
+def log_duplicates(data_dir: Path, items: list[dict]) -> None:
+    """Merkt sich Artikel, deren Geschichte schon (anders) im Digest stand."""
+    now = datetime.now(timezone.utc).isoformat()
+    _append(data_dir / "duplicates.jsonl", [{"ts": now, "entry_id": str(it["id"]), "title": it["title"]}
+                                            for it in items])
+
+
+def load_duplicates(data_dir: Path) -> set[str]:
+    return {str(r.get("entry_id")) for r in read_jsonl(data_dir / "duplicates.jsonl")}
+
+
 def prune(data_dir: Path) -> None:
     """Alte Protokollzeilen entfernen, damit die Dateien nicht endlos wachsen."""
     cutoff = (datetime.now(timezone.utc) - timedelta(days=HISTORY_DAYS)).isoformat()
-    for name in ("history.jsonl", "feedback.jsonl", "opens.jsonl"):
+    for name in ("history.jsonl", "feedback.jsonl", "opens.jsonl", "duplicates.jsonl"):
         path = data_dir / name
         rows = read_jsonl(path)
         kept = [r for r in rows if r.get("ts", "") >= cutoff]

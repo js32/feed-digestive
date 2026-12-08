@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Fix: the same story could come back in a later digest. Embeddings only compared articles within one run, so the
+  twin skipped today was still unread tomorrow and got picked then. Now candidates are also compared with the
+  digests of the last `DEDUP_DAYS` (14) days, other feeds only, and skipped twins are remembered
+  (`data/duplicates.jsonl`). Skips are in the log: "Gleiche Geschichte wie in einem früheren Digest".
+- Addresses are recognised as equal despite more tracking suffixes (`fbclid`, `source=rss`, …), `m.`/`amp.` hosts
+  and a different parameter order. Articles without an address no longer count as duplicates of each other.
+- `deploy/update.sh` builds with `--pull`, so the Python base image gets its security updates too.
 - Laya 0.5.x without vega: the image installs Laya's vega engine (`vegaml`) only with `WITH_VEGA=1`. So
   `LAYA_VERSION=0.5.3` gives the current Laya with the classic models and none of vega's moving parts.
 - `constraints-laya.txt` no longer pins `vegaml`: its publisher deleted versions 0.17–0.19 from PyPI, which made

@@ -176,3 +176,67 @@ def test_child_reports_its_source(settings, monkeypatch, env):
     monkeypatch.setattr(M.sys, "argv", ["app", "run"])
     M.main()
     assert S._load(settings.data_dir / "status" / "run.json", {})["last"]["source"] == "Zeitplan"
+
+
+@pytest.fixture
+def fake_embeddings(env, monkeypatch):
+    """Embeddings ohne Modell: Artikel mit demselben Wort "Story-x" im Titel erzählen dieselbe Geschichte."""
+    import re
+    import sys
+    import types
+
+    class Vec(frozenset):
+        def __matmul__(self, other):
+            return 1.0 if self & other else 0.0
+
+    class Embedder:
+        def __init__(self, model, data_dir):
+            pass
+
+        def embed(self, items):
+            for it in items:
+                it["_vec"] = Vec(re.findall(r"Story-\w+", it["title"]))
+
+        def save(self):
+            pass
+
+    monkeypatch.setitem(sys.modules, "app.embed", types.SimpleNamespace(
+        Embedder=Embedder, similarity=lambda a, b: a["_vec"] @ b["_vec"], nearest=lambda it, o: (0.0, None)))
+    env.setenv("EMBEDDINGS", "true")
+
+
+def _source(*rows):
+    class Src(FakeSource):
+        def fetch_unread(self, limit):
+            now = datetime.now(timezone.utc).isoformat()
+            return [{"id": i, "title": t, "url": f"https://f{feed}.example/{i}", "feed_id": feed,
+                     "feed_title": f"Feed {feed}", "published_at": now, "content": "<p>" + "Text " * 80 + "</p>"}
+                    for i, t, feed in rows]
+    return lambda s: Src()
+
+
+def _ids(digest):
+    return sorted(str(it["entry_id"]) for it in digest["items"]) if digest else []
+
+
+def test_same_story_does_not_come_back_later(fake_embeddings, run_env, env, monkeypatch):
+    s = Settings.from_env()
+    a, b = (1, "KI Story-a beim Blog", 1), (2, "KI Story-a in der Zeitung", 2)
+    monkeypatch.setattr(D, "make_source", _source(a, b))
+    first = _ids(D.run(s))
+    assert len(first) == 1                                   # nur einer der Zwillinge
+    from app import status
+    assert status.snapshot(s)["scores"]["near_misses"] == []  # der andere gilt nicht als "knapp verpasst"
+    c, series = (3, "KI Story-a im Magazin", 3), (4, "KI Story-a Folge zwei", int(first[0]))
+    monkeypatch.setattr(D, "make_source", _source(a, b, c, (5, "KI Story-b ist neu", 5), series))
+    assert _ids(D.run(s)) == ["4", "5"]                      # derselbe Feed (Reihe) darf, andere nicht
+    env.setenv("DEDUP_DAYS", "0")                            # Frist vorbei: gemerkte Zwillinge bleiben draußen
+    assert _ids(D.run(Settings.from_env())) == []
+
+
+def test_addresses_without_tracking_are_equal():
+    n = D._norm_url
+    assert n("https://www.Example.org/a/?b=1&a=2&fbclid=x") == n("http://m.example.org/a?a=2&b=1&source=rss----1")
+    assert n("https://example.org/a/amp/") == n("https://example.org/a")
+    assert n("https://example.org/?p=1") != n("https://example.org/?p=2")
+    assert n("https://m.de/a") == "m.de/a?"

@@ -105,6 +105,7 @@ class Settings:
     embeddings: bool = False
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     dedup_similarity: float = 0.75
+    dedup_days: int = 14
     group_topics: bool = True
     similar_min: float = 0.55
     # Rückmeldung / Lernen
@@ -219,6 +220,7 @@ class Settings:
             embeddings=_bool("EMBEDDINGS", False),
             embedding_model=_env("EMBEDDING_MODEL", cls.embedding_model) or cls.embedding_model,
             dedup_similarity=float(_env("DEDUP_SIMILARITY", "0.75") or 0.75),
+            dedup_days=_int("DEDUP_DAYS", 14),
             group_topics=_bool("GROUP_TOPICS", True),
             similar_min=float(_env("SIMILAR_MIN", "0.55") or 0.55),
             track_clicks=_bool("TRACK_CLICKS", True),

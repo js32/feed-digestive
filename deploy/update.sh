@@ -10,7 +10,8 @@ set -eu
 cd "$(dirname "$0")/.."
 
 git pull --ff-only
-docker compose build
+# --pull: auch das Python-Basis-Image auffrischen, sonst fehlen dessen Sicherheits-Updates
+docker compose build --pull
 
 lock=data/status/run.lock
 if [ -e "$lock" ] && command -v flock >/dev/null 2>&1; then

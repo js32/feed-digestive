@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import feedback
 from .config import Settings
 
 LOG_MAX_BYTES = 2_000_000  # danach wird log.jsonl zu log.1.jsonl
@@ -283,7 +284,7 @@ def _scores(rows: list[dict]) -> dict:
         b["total"] += 1
         b["shown"] += eid in shown
     near = sorted((r for eid, r in latest.items() if eid not in shown and r["ts"] >= near_since),
-                  key=lambda r: (-r["score"], r["ts"]))[:NEAR_MISS_COUNT]
+                  key=lambda r: (-r["score"], r["ts"]))
     return {"buckets": buckets, "count": len(latest),
             "near_misses": [{k: r.get(k) for k in ("entry_id", "title", "url", "feed", "score")} for r in near]}
 
@@ -311,6 +312,8 @@ def snapshot(s: Settings) -> dict:
     feed_file = s.data_dir / "feed.xml"
     current, last, history = _run_state(_dir(s.data_dir))
     scores = _jsonl_cached(s.data_dir / "history.jsonl", _scores)
+    dupes = feedback.load_duplicates(s.data_dir)  # Zwillinge von Gezeigtem sind nicht "knapp verpasst"
+    near = [r for r in scores["near_misses"] if str(r["entry_id"]) not in dupes][:NEAR_MISS_COUNT]
     reactions = _jsonl_cached(s.data_dir / "feedback.jsonl", _reactions)
     return {
         "now": _now(),
@@ -318,7 +321,7 @@ def snapshot(s: Settings) -> dict:
         "last_run": _with_progress(s.data_dir, last),
         "history": [{k: r.get(k) for k in ("started", "ended", "seconds", "ok", "error", "source", "stats")}
                     for r in history[-14:]],
-        "scores": {**scores, "days": SCORE_DAYS, "near_days": NEAR_MISS_DAYS,
+        "scores": {**scores, "near_misses": near, "days": SCORE_DAYS, "near_days": NEAR_MISS_DAYS,
                    "min_score": s.min_score, "floor_score": s.floor_score,
                    "top_n": s.top_n, "max_per_topic": s.max_per_topic},
         "last_run_saved": state.get("last_run"),

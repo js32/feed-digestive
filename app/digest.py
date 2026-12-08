@@ -133,10 +133,16 @@ def _norm_title(t: str) -> str:
     return re.sub(r"[^a-z0-9äöüß]+", "", t.lower())[:80]
 
 
+# Anhängsel, die nur sagen, woher der Klick kam – derselbe Artikel trägt je Feed andere
+TRACKING = ("utm_", "ref=", "ref_src=", "wt_", "fbclid=", "gclid=", "mc_cid=", "mc_eid=", "at_medium=",
+            "at_campaign=", "cmpid=", "cmp=", "xtor=", "smid=", "source=rss", "from=rss")
+
+
 def _norm_url(u: str) -> str:
     p = urllib.parse.urlparse(u)
-    q = "&".join(x for x in p.query.split("&") if x and not x.startswith(("utm_", "ref=", "wt_")))
-    return f"{p.netloc.removeprefix('www.')}{p.path.rstrip('/')}?{q}"
+    q = "&".join(sorted(x for x in p.query.split("&") if x and not x.lower().startswith(TRACKING)))
+    host = re.sub(r"^(www|m|amp)\.(?=[^.]+\.)", "", p.netloc.lower())
+    return f"{host}{p.path.rstrip('/').removesuffix('/amp')}?{q}"
 
 
 def already_shown(data_dir) -> tuple[set[str], set[str]]:
@@ -183,7 +189,7 @@ def prepare(entries: list[dict], s: Settings, cutoff: datetime) -> list[dict]:
             continue
         url = e.get("url") or ""
         nu, nt = _norm_url(url), _norm_title(e.get("title") or "")
-        if nu in seen_urls or (nt and nt in seen_titles):
+        if (url and nu in seen_urls) or (nt and nt in seen_titles):
             continue
         seen_urls.add(nu)
         seen_titles.add(nt)
@@ -257,6 +263,22 @@ def duplicate_of(it: dict, chosen: list[dict], threshold: float) -> dict | None:
     return next((c for c in chosen if similarity(it, c) >= threshold), None)
 
 
+def shown_before(it: dict, earlier: list[dict], threshold: float) -> dict | None:
+    """Artikel aus einem früheren Digest, der dieselbe Geschichte erzählt. Derselbe Feed zählt nicht:
+    Wochenrückblicke und andere Reihen ähneln sich von Ausgabe zu Ausgabe, ohne Dubletten zu sein."""
+    return duplicate_of(it, [e for e in earlier if e.get("feed") != it.get("feed")], threshold)
+
+
+def recently_shown(data_dir: Path, days: int) -> list[dict]:
+    """Artikel der Digests aus den letzten Tagen, so dass Embedder.embed() sie annimmt. Meist liegt ihr
+    Vektor noch im Zwischenspeicher, sonst müssen Titel und Auszug reichen."""
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    return [{"id": it["entry_id"], "title": it.get("title") or "", "feed": it.get("feed") or "",
+             "text": it.get("excerpt") or ""}
+            for d in _load(data_dir / "digests.json", []) if days > 0 and d.get("generated_at", "") >= since
+            for it in d.get("items", []) if it.get("entry_id") is not None]
+
+
 def topic_of(it: dict, labels: dict[str, str] | None = None) -> str | None:
     """Thema eines Artikels: vom LLM beim Bewerten zugeordnet, sonst Layas stärkste Themenfrage."""
     t = (it.get("score_topic") or "").strip()
@@ -271,10 +293,12 @@ def topic_of(it: dict, labels: dict[str, str] | None = None) -> str | None:
 
 def select(items: list[dict], top_n: int, min_score: int,
            min_items: int = 0, floor_score: int = 0, dedup: float = 0,
-           max_per_topic: int = 0, labels: dict[str, str] | None = None) -> list[dict]:
+           max_per_topic: int = 0, labels: dict[str, str] | None = None,
+           earlier: list[dict] | None = None) -> list[dict]:
     """Beste Artikel ab min_score; reicht das nicht für min_items, wird mit den nächstbesten
     ab floor_score aufgefüllt (erst mit, dann ohne Begrenzung pro Feed). Mit dedup > 0 fliegt
-    jeder Artikel raus, der einem schon gewählten zu ähnlich ist – der besser bewertete bleibt.
+    jeder Artikel raus, der einem schon gewählten zu ähnlich ist – der besser bewertete bleibt –
+    oder einem aus früheren Digests (earlier).
 
     Mit max_per_topic > 0 kommen von einem Thema erst einmal höchstens so viele Artikel rein.
     Freie Plätze gehen dann zuerst an andere Themen, die knapp unter min_score liegen (einen Punkt
@@ -293,9 +317,11 @@ def select(items: list[dict], top_n: int, min_score: int,
         topic = topic_of(it, labels)
         if topic_cap and topic and per_topic.get(topic, 0) >= max_per_topic:
             return False
-        if (twin := duplicate_of(it, chosen, dedup)) is not None:
+        old = shown_before(it, earlier or [], dedup)
+        if (twin := old or duplicate_of(it, chosen, dedup)) is not None:
             dupes.add(it["id"])
-            log.info("Gleiche Geschichte, übersprungen: %r (%s) ~ %r (%s)",
+            log.info("Gleiche Geschichte%s, übersprungen: %r (%s) ~ %r (%s)",
+                     " wie in einem früheren Digest" if old else "",
                      it["title"], it["feed"], twin["title"], twin["feed"])
             return False
         per_feed[it["feed_id"]] = per_feed.get(it["feed_id"], 0) + 1
@@ -505,9 +531,15 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
     cache = feedback.load_cache(s.data_dir)
     before = len(items)
     shown_urls, shown_titles = already_shown(s.data_dir)
+    known_dupes = feedback.load_duplicates(s.data_dir)
     items = [it for it in items if not cache.get(str(it["id"]), {}).get("shown")
-             and not (it["url"] and _norm_url(it["url"]) in shown_urls)
-             and _title_key(it["title"]) not in shown_titles]
+             and str(it["id"]) not in known_dupes
+             and not (it["url"] and _norm_url(it["url"]) in shown_urls)]
+    # Merken, sonst kommt der ungelesene Zwilling nach Ablauf der Titelfrist doch noch
+    same_title = [it for it in items if _title_key(it["title"]) in shown_titles]
+    if not dry_run:
+        feedback.log_duplicates(s.data_dir, same_title)
+    items = [it for it in items if _title_key(it["title"]) not in shown_titles]
     for it in items:
         c = cache.get(str(it["id"]))
         if c:
@@ -601,7 +633,7 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
                     if it.get("score") is not None:
                         it["_fresh"] = True
         # Stufe 2 (optional): lokale Embeddings für Duplikate, Themen und Stern-Vergleich
-        emb, dedup = None, 0.0
+        emb, dedup, earlier, cands = None, 0.0, [], {}
         if s.embeddings or s.prefilter == "embeddings":
             try:
                 from .embed import Embedder
@@ -610,6 +642,8 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
                 cands = {it["id"]: it for it in
                          [*(it for it in items if (it.get("score") or -1) >= s.floor_score), *pool_top]}
                 emb.embed(list(cands.values()))
+                earlier = recently_shown(s.data_dir, s.dedup_days)
+                emb.embed(earlier)
                 dedup = s.dedup_similarity
                 log.info("Embeddings mit %s für %d Kandidaten", emb, len(cands))
             except ImportError:
@@ -621,14 +655,15 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
 
         chosen = select(items, max(1, s.top_n - s.explore_slots), s.min_score,
                         s.min_items, s.floor_score, dedup, s.max_per_topic,
-                        flt.labels() if flt else None)
+                        flt.labels() if flt else None, earlier)
         # Zufallsfund gegen die Filterblase: ein Artikel knapp unterhalb der Auswahl
         # erst ab genug regulären Treffern – an dünnen Tagen kein halber Digest aus Zufall
         if s.explore_slots > 0 and len(chosen) >= s.explore_min_regular:
             picked = {it["id"] for it in chosen}
             pool = [it for it in sorted(all_scored, key=_rank)
                     if it["id"] not in picked][:EXPLORE_POOL]
-            pool = [it for it in pool if duplicate_of(it, chosen, dedup) is None]
+            pool = [it for it in pool if duplicate_of(it, chosen, dedup) is None
+                    and shown_before(it, earlier, dedup) is None]
             for it in random.sample(pool, min(s.explore_slots, len(pool))):
                 it["explore"] = True
                 chosen.append(it)
@@ -665,6 +700,10 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
             to_log = [it for it in all_scored if it.get("_fresh") or it["id"] in shown_ids
                       or (str(it["id"]) not in cache and not it.get("_logged"))]
             feedback.log_history(s.data_dir, run_id, to_log, shown_ids)
+            # Zwillinge bleiben im Reader ungelesen und stünden sonst morgen wieder zur Wahl
+            feedback.log_duplicates(s.data_dir, [
+                it for it in cands.values() if it["id"] not in shown_ids
+                and (duplicate_of(it, chosen, dedup) or shown_before(it, earlier, dedup))])
 
         for it in chosen:
             it["interest_topic"] = interest_topic(it, topics or [], topic_features)
