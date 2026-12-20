@@ -165,6 +165,12 @@ class Settings:
     def feed_url(self) -> str:
         return self.public_url.rstrip("/") + self.feed_path
 
+    def models_line(self) -> str:
+        """Welche Modelle tatsächlich verwendet werden – fürs Log bei Start und Lauf."""
+        scoring = ("Laya-Wert (kein LLM)" if self.scoring_provider == "none"
+                   else f"{self.scoring_provider}:{self.scoring_model}")
+        return f"Modelle: Bewertung {scoring}, Auszüge {self.summary_provider}:{self.summary_model}"
+
     @classmethod
     def from_env(cls) -> "Settings":
         global _preset

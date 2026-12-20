@@ -511,6 +511,7 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
     digests_path = s.data_dir / "digests.json"
     state = _load(state_path, {})
     now = datetime.now(timezone.utc)
+    log.info(s.models_line())
 
     last_run = parse_time(state.get("last_run"))
     window_start = min(last_run, now - timedelta(hours=s.lookback_hours)) if last_run else now - timedelta(hours=s.lookback_hours)

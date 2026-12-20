@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The log names the models in use at container start and at the beginning of every run
+  ("Modelle: Bewertung mistral:…, Auszüge mistral:…"), so a mistyped or missing `SCORING_MODEL` shows up at once.
 - Fix: the same story could come back in a later digest. Embeddings only compared articles within one run, so the
   twin skipped today was still unread tomorrow and got picked then. Now candidates are also compared with the
   digests of the last `DEDUP_DAYS` (14) days, other feeds only, and skipped twins are remembered

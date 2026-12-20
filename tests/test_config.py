@@ -56,3 +56,13 @@ def test_privacy_strict_changes_defaults_only(env):
     assert s.examples_in_prompt == 0 and s.summary_profile == "lean" and not s.use_starred
     env.setenv("EXAMPLES_IN_PROMPT", "20")
     assert Settings.from_env().examples_in_prompt == 20
+
+
+def test_models_line(monkeypatch):
+    from app.config import Settings
+    s = Settings(scoring_provider="mistral", scoring_model="mistral-small-latest",
+                 summary_provider="mistral", summary_model="mistral-large-2512")
+    assert s.models_line() == ("Modelle: Bewertung mistral:mistral-small-latest, "
+                               "Auszüge mistral:mistral-large-2512")
+    s.scoring_provider = "none"
+    assert "Bewertung Laya-Wert (kein LLM)" in s.models_line()

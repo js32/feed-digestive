@@ -316,6 +316,7 @@ def serve(s: Settings) -> None:
     if s.preset:
         log.info("Profil PRESET=%s: Vorfilter %s, Embeddings %s", s.preset, s.prefilter, "an" if s.embeddings else "aus")
     log.info("Status-Seite: %s/status", s.feed_base)
+    log.info(s.models_line())
     if s.star_poll_minutes > 0 and (s.use_starred or s.learn):
         threading.Thread(target=_poll_stars, args=(s,), daemon=True).start()
     if s.run_on_start:
