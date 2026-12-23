@@ -1,15 +1,45 @@
 {
-  "_info": "Fragen für den Laya-Vorfilter (Englisch funktioniert am besten). Einfacher: python -m app laya-questions erzeugt sie aus interests.md. weight 0–1 = Priorität.",
+  "_info": "Startkatalog für den Laya-Vorfilter: streiche, was dich nicht interessiert, und ergänze eigene Themen (Englisch funktioniert am besten). Einfacher: python -m app laya-questions erzeugt ihn aus interests.md. weight 0–1 = Priorität.",
   "topics": {
-    "topic_a": {
-      "label": "Thema A",
-      "weight": 1.0,
-      "question": "Is <your main interest> the central subject of this article, not just a side mention?"
-    },
-    "topic_b": {
-      "label": "Thema B",
+    "ai": {
+      "label": "KI",
       "weight": 0.8,
-      "question": "Does this article explain or discuss <another interest>? Answer no for news about politics, war or events."
+      "question": "Is artificial intelligence the central subject of this article, for example language models, machine learning or AI agents, not just a side mention?"
+    },
+    "software": {
+      "label": "Software & Programmierung",
+      "weight": 0.8,
+      "question": "Does this article explain or discuss writing software, for example programming, web development or developer tools? Answer no for news about politics, war or events."
+    },
+    "selfhost": {
+      "label": "Linux & Self-Hosting",
+      "weight": 0.8,
+      "question": "Does this article explain or discuss Linux, servers, networking, self-hosting or open-source tools for administrators? Answer no for news about politics, war or events."
+    },
+    "privacy": {
+      "label": "Datenschutz & Sicherheit",
+      "weight": 0.8,
+      "question": "Is the article mainly about privacy, surveillance, tracking or IT security? Answer no for personal finance, pensions or general politics."
+    },
+    "climate": {
+      "label": "Energie & Klima",
+      "weight": 0.8,
+      "question": "Is the article mainly about climate change, energy or climate technology, for example solar power, batteries or heat pumps?"
+    },
+    "science": {
+      "label": "Wissenschaft & Gesundheit",
+      "weight": 0.8,
+      "question": "Does the article report a scientific finding or study, for example in medicine, psychology, biology or physics?"
+    },
+    "society": {
+      "label": "Gesellschaft & Politik",
+      "weight": 0.8,
+      "question": "Is this an in-depth analysis of a social or political issue, rather than a news report?"
+    },
+    "history": {
+      "label": "Geschichte & Kultur",
+      "weight": 0.8,
+      "question": "Is the article mainly about history, archaeology, literature or cultural history? Answer no for current news and event announcements."
     },
     "curious": {
       "label": "Food for thought",

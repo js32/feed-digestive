@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `config.example/laya_questions.json` is now a ready-to-use starter catalogue with nine common topics instead of
+  placeholders, and `laya-questions` names typical mix-ups as exclusions (privacy vs. pensions, history vs. news).
 - The log names the models in use at container start and at the beginning of every run
   ("Modelle: Bewertung mistral:…, Auszüge mistral:…"), so a mistyped or missing `SCORING_MODEL` shows up at once.
 - Fix: the same story could come back in a later digest. Embeddings only compared articles within one run, so the

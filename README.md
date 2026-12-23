@@ -225,7 +225,8 @@ docker compose exec digest python -m app laya-questions   # from config/interest
 
 writes a starter catalogue from your interest profile (via the summary LLM; the `local-only` part
 only goes to a local model). An existing catalogue is never overwritten – the suggestion lands in
-`laya_questions.suggested.json`. The catalogue has three parts:
+`laya_questions.suggested.json`. Or start from `config.example/laya_questions.json`, a ready-to-use set
+of common topics: delete what you don't care about and adjust the weights. The catalogue has three parts:
 
 - `topics`: one yes/no question per interest, each with a weight (0–1)
 - `depth`: a scale from "short news item" to "exceptional essay or major finding"

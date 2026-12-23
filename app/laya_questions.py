@@ -50,6 +50,8 @@ Rules for every topic question:
 - If a topic is easily confused with daily news, add an exclusion: "Answer no for news about politics,
   war or events." For society/politics topics ask for analysis, not reports: "an in-depth analysis ...
   rather than a news report".
+- Name the likely mix-ups of a topic as an exclusion, e.g. privacy: "Answer no for personal finance, pensions
+  or general politics."; history or culture: "Answer no for current news and event announcements."
 - Do not create questions for things the reader does NOT want – those are handled separately.
 - Merge interests that are near-synonyms; keep distinct interests separate even if they are niche.
 
