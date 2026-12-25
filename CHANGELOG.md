@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: after a change to `laya_questions.json`, Laya rated the same articles again in every run, and an aborted run
+  lost its progress. Intermediate results were saved with the old catalogue version; now they carry the new one.
 - `config.example/laya_questions.json` is now a ready-to-use starter catalogue with nine common topics instead of
   placeholders, and `laya-questions` names typical mix-ups as exclusions (privacy vs. pensions, history vs. news).
 - The log names the models in use at container start and at the beginning of every run

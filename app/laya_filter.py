@@ -185,6 +185,8 @@ class LayaFilter:
             results = self.router.predict_batch(requests, batch_size=self.batch_size, sort_by_length=True)
             for it, res in zip(chunk, results):
                 it["laya_features"] = self.features(res.get("answers", {}))
+                # sofort stempeln: on_chunk speichert den Artikel gleich, mit alter Version wäre er morgen wieder dran
+                it["laya_v"] = self.version
                 it["_laya_fresh"] = True
                 m = (res.get("routing") or {}).get("model", "?")
                 used[m] = used.get(m, 0) + 1
