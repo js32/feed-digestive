@@ -114,6 +114,7 @@ class Settings:
     read_signal: bool = False    # Lesestatus im Reader als Signal (nur ohne Wegsortieren sinnvoll)
     open_pixel: str = "off"      # off | log: unsichtbares Bild nur protokollieren (Messung)
     learn: bool = True
+    learn_max_share: float = 0.3  # höchster Anteil der Klicks am Vorfilter-Wert (0–1)
     feedback_days: int = 7
     star_poll_minutes: int = 15
     explore_slots: int = 1
@@ -234,6 +235,7 @@ class Settings:
             read_signal=_bool("READ_SIGNAL", False),
             open_pixel=(_env("OPEN_PIXEL", "off") or "off").lower(),
             learn=_bool("LEARN", True),
+            learn_max_share=max(0.0, min(1.0, _float("LEARN_MAX_SHARE", 0.3))),
             feedback_days=_int("FEEDBACK_DAYS", 7),
             star_poll_minutes=_int("STAR_POLL_MINUTES", 15),
             explore_slots=_int("EXPLORE_SLOTS", 1),

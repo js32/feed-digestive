@@ -567,7 +567,7 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
         local_filter = s.prefilter in ("laya", "embeddings")
         if local_filter and s.learn:
             from .learn import retrain
-            learner = retrain(s.data_dir, s.feedback_days, s.signal_half_life_days)
+            learner = retrain(s.data_dir, s.feedback_days, s.signal_half_life_days, s.learn_max_share)
         starred = [f"{e['feed_title']}: {e['title']}" for e in starred_entries[:30]] if s.use_starred else []
         summarizer = LLM(s.summary_provider, s.summary_model)
         # Auszüge brauchen ggf. nur die Interessen (SUMMARY_PROFILE=lean), nicht Beispiele und Sterne

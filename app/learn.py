@@ -16,7 +16,8 @@ Halbwertszeit zählen sie halb, nach zwei ein Viertel. So folgt das Modell Inter
 verschieben, und alte Klicks bestimmen nicht ewig mit.
 
 Der gelernte Wert wird mit der Formel aus laya_filter gemischt; der Anteil wächst mit der
-Zahl der positiven Rückmeldungen (gewichtet und verblasst, max. 80 %).
+Zahl der positiven Rückmeldungen (gewichtet und verblasst) bis höchstens LEARN_MAX_SHARE (Standard 30 %).
+Mehr verdrängt das, was aus den LLM-Noten gelernt wurde: Klicks gibt es nur für Gezeigtes.
 """
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ log = logging.getLogger(__name__)
 MIN_POS, MIN_NEG = 5, 10
 UNSHOWN_WEIGHT = 0.15
 L2 = 0.05
+MAX_SHARE = 0.3  # höchster Anteil des Klick-Modells am Vorfilter-Wert (LEARN_MAX_SHARE)
 EPOCHS = 400
 LR = 0.5
 
@@ -90,7 +92,7 @@ def _sigmoid(z: float) -> float:
     return 1 / (1 + math.exp(-max(-30.0, min(30.0, z))))
 
 
-def train(X: list[dict], y: list[int], w: list[float]) -> dict:
+def train(X: list[dict], y: list[float], w: list[float], l2: float = L2) -> dict:
     names = sorted({k for x in X for k in x})
     rows = [[float(x.get(n, 0.0)) for n in names] for x in X]
     coef = [0.0] * len(names)
@@ -105,14 +107,14 @@ def train(X: list[dict], y: list[int], w: list[float]) -> dict:
             for j, v in enumerate(row):
                 g[j] += err * v
         bias -= LR * gb / total_w
-        coef = [c - LR * (gj / total_w + L2 * c) for c, gj in zip(coef, g)]
+        coef = [c - LR * (gj / total_w + l2 * c) for c, gj in zip(coef, g)]
     return {"features": names, "coef": coef, "bias": bias}
 
 
 class Learner:
-    def __init__(self, model: dict | None, n_pos: int = 0):
+    def __init__(self, model: dict | None, n_pos: float = 0, max_share: float = MAX_SHARE):
         self.model = model
-        self.alpha = min(0.8, n_pos / 40) if model else 0.0
+        self.alpha = min(max_share, n_pos / 40) if model else 0.0
 
     @property
     def active(self) -> bool:
@@ -129,7 +131,8 @@ class Learner:
         return round((1 - self.alpha) * formula_value + self.alpha * 10 * self.prob(features), 2)
 
 
-def retrain(data_dir: Path, feedback_days: int, half_life_days: float = 0) -> Learner:
+def retrain(data_dir: Path, feedback_days: int, half_life_days: float = 0,
+            max_share: float = MAX_SHARE) -> Learner:
     X, y, w, stats = build_dataset(data_dir, feedback_days, half_life_days)
     neg = stats["neg_shown"] + stats["neg_unshown"]
     path = data_dir / "learned_weights.json"
@@ -142,16 +145,17 @@ def retrain(data_dir: Path, feedback_days: int, half_life_days: float = 0) -> Le
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(model, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(path)
-    learner = Learner(model, stats["pos_weight"])
+    learner = Learner(model, stats["pos_weight"], max_share)
     log.info("Lernen: Modell aus %d positiven (%d Stern, %d geklickt, %d angelesen; verblasst gewichtet %.1f) / "
              "%d negativen Beispielen, Anteil am Wert %.0f %%", stats["pos"], stats["star"], stats["click"],
              stats["read"], stats["pos_weight"], neg, learner.alpha * 100)
     return learner
 
 
-def describe(data_dir: Path, feedback_days: int, labels: dict[str, str], half_life_days: float = 0) -> str:
+def describe(data_dir: Path, feedback_days: int, labels: dict[str, str], half_life_days: float = 0,
+             max_share: float = MAX_SHARE) -> str:
     """Lesbare Übersicht für `python -m app learn`."""
-    learner = retrain(data_dir, feedback_days, half_life_days)
+    learner = retrain(data_dir, feedback_days, half_life_days, max_share)
     X, y, w, stats = build_dataset(data_dir, feedback_days, half_life_days)
     lines = [f"Rückmeldungen: {stats['pos']} positiv ({stats['pick']} nachgeholt, {stats['star']} Stern, "
              f"{stats['click']} geklickt, {stats['read']} nur angelesen; gewichtet {stats['pos_weight']:.1f}), "
@@ -199,7 +203,8 @@ def retrain_from_llm(data_dir: Path) -> ScoreModel:
         return ScoreModel(None)
     X = [r["features"] for r in rows]
     y = [max(0.0, min(1.0, float(r["score"]) / 10)) for r in rows]  # weiche Labels 0–1
-    model = train(X, y, [1.0] * len(rows))
+    # Bremse gegen Überanpassung: stark bei wenigen Noten, schwächer mit jeder weiteren (200 Noten: 0,005)
+    model = train(X, y, [1.0] * len(rows), l2=min(L2, 1 / len(rows)))
     model.update({"trained_at": datetime.now(timezone.utc).isoformat(), "n": len(rows)})
     path = data_dir / "laya_from_llm.json"
     tmp = path.with_suffix(".tmp")

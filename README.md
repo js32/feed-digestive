@@ -589,6 +589,7 @@ At most 3 articles per source feed are taken, unless that's needed to reach `MIN
 |---|---|---|
 | `TRACK_CLICKS` | `true` | Route digest links through `/<token>/r/<id>` and count clicks. `false` uses direct links and learns from stars only. |
 | `LEARN` | `true` | With a pre-filter: learn from clicks and stars. |
+| `LEARN_MAX_SHARE` | `0.3` | Highest share (0–1) of clicks and stars in the pre-filter score. The rest comes from the LLM scores and the starting formula. Reached at 12 fresh clicks with the default. |
 | `SIGNAL_HALF_LIFE_DAYS` | `30` | Signals fade: after this many days a click, a star or a "shown, but left alone" counts half. `0` = no fading. |
 | `FEEDBACK_DAYS` | `7` | A shown article counts as "not interesting" only after this many days without a click. Raise it if you leave digest entries unread as a to-do list; a later click still turns the example positive. |
 | `PRIVACY` | `standard` | `strict` sends as little about you as possible: only `interests.md` (without its `local-only` part) goes to cloud providers – no examples (`EXAMPLES_IN_PROMPT=0`), no starred titles (`USE_MINIFLUX_STARRED=false`), lean excerpt prompts (`SUMMARY_PROFILE=lean`) – and clicks are stored with their date only. Stars and clicks still train the local model. Any of these set individually in `.env` wins. Scoring gets a bit less precise without examples. |

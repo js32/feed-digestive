@@ -432,7 +432,7 @@ def main() -> None:
             topics, _ = parse_interests(imd.read_text(encoding="utf-8") if imd.exists() else "")
             labels = {f"topic_{k}": "Thema " + v["label"] for k, v in topics.items()}
             labels.update({"like": "Ähnlich zu deinen Favoriten", "dislike": "Ähnlich zu Abgelehntem"})
-        print(describe(s.data_dir, s.feedback_days, labels, s.signal_half_life_days))
+        print(describe(s.data_dir, s.feedback_days, labels, s.signal_half_life_days, s.learn_max_share))
         from .learn import describe_llm
         print()
         print(describe_llm(s.data_dir, labels))

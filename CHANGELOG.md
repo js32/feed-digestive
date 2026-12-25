@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The pre-filter learns more boldly from the LLM scores: the brake against overfitting now eases with the number
+  of scored articles (1/n, at most the old 0.05). On one real installation with 187 scored articles, a tenth of
+  the brake's old strength raised the rank correlation with the LLM from 0.50 to 0.56 (cross-validated).
+- Clicks and stars make up at most 30 % of the pre-filter score (`LEARN_MAX_SHARE`), before 80 %. At 80 % they
+  pushed aside almost everything learned from the LLM scores.
 - All `PREFILTER_KEEP` seats now go to articles the LLM has not scored yet. Before, already scored but never shown
   articles took the same seats every day, so with a large backlog only a few new articles reached the LLM. Scored
   articles stay candidates for the digest. Expect more LLM calls per run (at most `PREFILTER_KEEP` + `PREFILTER_EXPLORE`).
