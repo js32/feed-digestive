@@ -235,11 +235,20 @@ def load_questions(path: Path) -> dict:
 
 def apply_prefilter(items: list[dict], flt: LayaFilter, keep: int, min_value: float,
                     learner=None, min_keep: int = 0, per_topic: int = 0, explore: int = 0,
-                    distilled=None) -> list[dict]:
+                    distilled=None, reuse_scores: bool = False) -> list[dict]:
     """Die besten `keep` Artikel fürs LLM. Vorher bekommt jedes Thema bis zu `per_topic` Plätze
     (seltene Themen gehen sonst unter), danach kommen `explore` Zufallsartikel von unterhalb der
-    Schwelle dazu – das LLM bewertet sie mit, so lernt Laya auch aus dem, was es aussortiert hätte."""
+    Schwelle dazu – das LLM bewertet sie mit, so lernt Laya auch aus dem, was es aussortiert hätte.
+
+    Mit reuse_scores belegen Artikel, die das LLM schon benotet hat, keinen dieser Plätze: Sie kosten
+    nichts mehr und bleiben mit ihrer Note im Rennen. Sonst blockieren gut vorsortierte, aber nie
+    gezeigte Artikel jeden Tag dieselben Plätze, und kaum etwas Neues kommt beim LLM an."""
     flt.score(items, learner, distilled)
+    scored = [it for it in items if reuse_scores and it.get("cached_score") is not None]
+    for it in scored:
+        it["prefilter_via"] = "scored"
+    scored_ids = {it["id"] for it in scored}
+    items = [it for it in items if it["id"] not in scored_ids]
     ranked = sorted(items, key=lambda it: -it["prefilter"])
     kept, ids = [], set()
 
@@ -293,9 +302,10 @@ def apply_prefilter(items: list[dict], flt: LayaFilter, keep: int, min_value: fl
         kept.append(it)
     _log_topics(flt, items, kept)
     log.info("Vorfilter: %d von %d Artikeln behalten (%d über Themen-Mindestplätze, %d zur Kontrolle "
-             "zufällig von unten; bester Wert %.1f, Schwelle %.1f)", len(kept), len(items), quota, len(sample),
-             ranked[0]["prefilter"] if ranked else 0, min_value)
-    return kept
+             "zufällig von unten; bester Wert %.1f, Schwelle %.1f)%s", len(kept), len(items), quota, len(sample),
+             ranked[0]["prefilter"] if ranked else 0, min_value,
+             f", dazu {len(scored)} schon benotete" if scored else "")
+    return kept + scored
 
 
 def questions_version(spec: dict) -> str:

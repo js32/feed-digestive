@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- All `PREFILTER_KEEP` seats now go to articles the LLM has not scored yet. Before, already scored but never shown
+  articles took the same seats every day, so with a large backlog only a few new articles reached the LLM. Scored
+  articles stay candidates for the digest. Expect more LLM calls per run (at most `PREFILTER_KEEP` + `PREFILTER_EXPLORE`).
 - Fix: after a change to `laya_questions.json`, Laya rated the same articles again in every run, and an aborted run
   lost its progress. Intermediate results were saved with the old catalogue version; now they carry the new one.
 - `config.example/laya_questions.json` is now a ready-to-use starter catalogue with nine common topics instead of

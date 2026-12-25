@@ -479,9 +479,10 @@ def explain(it: dict, s: Settings, topic: str | None) -> list[dict]:
                else "zur Kontrolle zufällig von unterhalb der Schwelle" if via == "explore"
                else "nachgerückt, weil sonst zu wenige Artikel übrig geblieben wären" if via == "fill"
                else "über den Wert")
+        how = "Note schon aus einem früheren Lauf" if via == "scored" else f"durchgekommen {how}"
         name = "Laya" if s.prefilter == "laya" else "Embeddings"
         out.append({"label": f"Vorauswahl ({name})",
-                    "text": f"{it['prefilter']:.1f}/10, durchgekommen {how} – {it.get('prefilter_why') or ''}".rstrip(" –"),
+                    "text": f"{it['prefilter']:.1f}/10, {how} – {it.get('prefilter_why') or ''}".rstrip(" –"),
                     "value": float(it["prefilter"])})
     if it.get("similar_to"):
         out.append({"label": "Stern-Ähnlichkeit",
@@ -597,7 +598,7 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
             items = apply_prefilter(items, flt, s.prefilter_keep, s.prefilter_min, learner,
                                     min_keep=3 * s.min_items, per_topic=s.prefilter_per_topic,
                                     explore=s.prefilter_explore if s.scoring_provider != "none" else 0,
-                                    distilled=distilled)
+                                    distilled=distilled, reuse_scores=s.scoring_provider != "none")
         else:
             all_scored = items
 

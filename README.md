@@ -178,6 +178,8 @@ without any hand-tuning:
 - **Seats per topic** (`PREFILTER_PER_TOPIC=2`): before sorting by score, every topic gets its best
   articles through, so rare interests aren't crowded out by frequent ones. With many feeds on one
   subject (say, tech), raise it to 4 and `PREFILTER_KEEP` to 60.
+- **Seats are for new articles:** articles the LLM scored in an earlier run take no seat. They stay
+  candidates with the score they have, so a backlog of unread articles works its way through the LLM.
 
 After each run the log shows how many articles per topic got through:
 `Vorauswahl nach Thema (durchgelassen/Kandidaten): KI 12/420, Tierethik 3/4, …`
@@ -503,7 +505,7 @@ are never shown again.
 | Setting | Default | Description |
 |---|---|---|
 | `PREFILTER` | `none` | Score all candidates locally first; only the best go to the LLM. `embeddings` is the light option (seconds, ~200 MB), `laya` the heavier one (~2.5 GB RAM, slow on small CPUs). `none` sends all candidates to the LLM. |
-| `PREFILTER_KEEP` | `40` | How many of the pre-filter's best articles are passed on to the LLM. |
+| `PREFILTER_KEEP` | `40` | How many of the pre-filter's best articles are passed on to the LLM per run. Articles it has already scored don't count. |
 | `PREFILTER_MIN` | `2.0` | Pre-filter score (0–10) below which an article is dropped. At least 3 × `MIN_ITEMS` are always kept (up to `PREFILTER_KEEP`). |
 | `PREFILTER_PER_TOPIC` | `2` | Seats per topic: each topic's best articles go to the LLM first, so rare interests aren't crowded out. `0` = off. |
 | `PREFILTER_EXPLORE` | `5` | Random articles from below the cut-off that the LLM scores as well – training data for `LEARN_FROM_LLM` and a second chance for articles the pre-filter misjudged. |

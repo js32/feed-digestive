@@ -66,6 +66,28 @@ def test_prefilter_records_how_an_item_got_through():
     assert sorted(via.values()).count("explore") == 1 and len(kept) == 5
 
 
+def test_scored_articles_take_no_seat():
+    """Schon benotete Artikel bleiben im Rennen, aber alle Plätze gehen an Artikel ohne Note."""
+    from app.laya_filter import apply_prefilter
+
+    class FakeFilter:
+        spec = {"topics": {"ki": {"label": "KI"}}, "penalties": {}}
+
+        def score(self, items, learner=None, distilled=None):
+            pass
+
+    def items():
+        return [{"id": i, "prefilter": 9.0 - i / 10, "laya_features": {"topic_ki": 0.9},
+                 "cached_score": 5 if i <= 6 else None} for i in range(1, 21)]
+
+    kept = apply_prefilter(items(), FakeFilter(), keep=4, min_value=2.0, per_topic=1, explore=2, reuse_scores=True)
+    new = [x["id"] for x in kept if x["cached_score"] is None]
+    assert new[:4] == [7, 8, 9, 10] and len(new) == 6            # 4 Plätze + 2 zur Kontrolle, alle ohne Note
+    assert {x["id"] for x in kept if x["prefilter_via"] == "scored"} == {1, 2, 3, 4, 5, 6}
+    # ohne Bewertungs-LLM ist die "Note" nur der gerundete Vorfilter-Wert – dort zählt jeder Artikel
+    assert [x["id"] for x in apply_prefilter(items(), FakeFilter(), keep=4, min_value=2.0)] == [1, 2, 3, 4]
+
+
 def test_summarize_accepts_object_wrapped_in_list():
     from app.digest import summarize
 
