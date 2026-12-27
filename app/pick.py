@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 
 from . import feedback, status
 from .config import Settings
-from .digest import _load, _save, build_profile, explain, prepare, summarize
+from .digest import _load, _save, backup_summarizer, build_profile, explain, prepare, summarize
 from .feed import write_feed
 from .llm import LLM
 from .sources import make_source
@@ -73,7 +73,7 @@ def _pick(s: Settings, entry_id: str) -> dict:
 
     llm = LLM(s.summary_provider, s.summary_model)
     profile = build_profile(s, [], full=s.summary_profile == "full", local=llm.is_local)
-    it = summarize(it, llm, profile, s.output_language)
+    it = summarize(it, llm, profile, s.output_language, backup_summarizer(s))
 
     topic = known.get("topic") if (known.get("topic") or "").lower() not in ("", "sonstiges", "other", "-") else None
     reasons = [r for r in explain(it, s, topic) if r["label"] != "Auswahl"]
@@ -81,7 +81,7 @@ def _pick(s: Settings, entry_id: str) -> dict:
                                                    "nicht drin, du wolltest ihn trotzdem"})
     item = {"entry_id": it["id"], **{k: it.get(k) for k in (
         "digest_title", "title", "url", "feed", "author", "published", "score", "excerpt", "why",
-        "reading_time")}, "topic": SECTION, "interest_topic": topic, "picked": True,
+        "reading_time", "language", "excerpt_failed")}, "topic": SECTION, "interest_topic": topic, "picked": True,
         "picked_at": datetime.now(timezone.utc).isoformat(), "reasons": reasons}
 
     latest = max(digests, key=lambda d: d.get("generated_at", ""))

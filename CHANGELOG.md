@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- If an excerpt fails, the scoring model writes it instead (unless it is the same model, or the excerpt model is
+  local and the scoring model is not). Before, the start of the original text appeared unmarked – often in
+  English. If both fail, it is still the original text, now labelled "Kein Auszug möglich".
+- Articles in another language than `OUTPUT_LANGUAGE` say so in the small print, e.g. "Artikel auf Englisch".
+  The excerpt model names the language; nothing extra is sent.
 - The pre-filter learns more boldly from the LLM scores: the brake against overfitting now eases with the number
   of scored articles (1/n, at most the old 0.05). On one real installation with 187 scored articles, a tenth of
   the brake's old strength raised the rank correlation with the LLM from 0.50 to 0.56 (cross-validated).

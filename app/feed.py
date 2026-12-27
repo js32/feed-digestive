@@ -40,6 +40,7 @@ def _item_html(it: dict, with_header: bool = True, s: Settings | None = None) ->
     url = escape(_link(it, s), quote=True)
     meta = " · ".join(x for x in (
         escape(it.get("feed") or _host(it.get("url") or "")),
+        f"Artikel auf {escape(it['language'])}" if it.get("language") else "",
         f"{it['reading_time']} min" if it.get("reading_time") else "",
         f"Relevanz {it['score']}/10" if it.get("score") is not None else "",
         "aufgefüllt (unter MIN_SCORE)" if it.get("filler") else "",
@@ -60,6 +61,8 @@ def _item_html(it: dict, with_header: bool = True, s: Settings | None = None) ->
     # Reihenfolge: Titel → warum lesen → Auszug → Kleingedrucktes → Link
     why = f'<p><strong>Warum lesen:</strong> {escape(it["why"])}</p>' if it.get("why") else ""
     excerpt = f'<p>{escape(it.get("excerpt") or "")}</p>' if it.get("excerpt") else ""
+    if excerpt and it.get("excerpt_failed"):
+        excerpt = f'<p><em>Kein Auszug möglich, hier der Anfang des Originaltexts:</em></p>{excerpt}'
     return (f'{head}{why}{excerpt}'
             f'<p><small>{meta}{orig_html}</small></p>'
             f'<p><a href="{url}">→ Zum Artikel</a></p>{_pixel(it, s)}')

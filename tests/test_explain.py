@@ -104,3 +104,46 @@ def test_summarize_accepts_object_wrapped_in_list():
     for broken in (["nur", "wörter"], [], "text", None):
         out = summarize(dict(item), FakeLLM(broken), "", "Deutsch")  # fällt sauber auf den Originaltitel zurück
         assert out["digest_title"] == "Orig" and out["why"] == "Grund"
+
+
+def test_summarize_backup_language_and_failure_label():
+    from app.digest import summarize
+    from app.feed import _item_html
+    from app.llm import LLMError
+
+    class Fails:
+        def complete_json(self, *a, **k):
+            raise LLMError("Zeitüberschreitung")
+
+    class Works:
+        def __init__(self, language):
+            self.language = language
+
+        def complete_json(self, *a, **k):
+            return {"title": "Neu", "excerpt": "Du erfährst etwas.", "why": "Weil.", "language": self.language}
+
+    item = {"title": "Will AI take all the jobs?", "feed": "Experimental History", "url": "https://example.org",
+            "text": "Is AI going to take all the jobs, or what? " * 30, "score_why": "Grund"}
+    out = summarize(dict(item), Fails(), "", "Deutsch", backup=Works("Englisch"))
+    assert out["excerpt"] == "Du erfährst etwas." and out["language"] == "Englisch"
+    html = _item_html(out)
+    assert "Artikel auf Englisch" in html and "Originaltext" not in html
+    # Artikel in der Ausgabesprache bekommen keinen Hinweis
+    assert summarize(dict(item), Works("deutsch"), "", "Deutsch")["language"] is None
+    # scheitern beide, steht der Originaltext da – aber gekennzeichnet
+    out = summarize(dict(item), Fails(), "", "Deutsch", backup=Fails())
+    assert out["excerpt_failed"] and "Anfang des Originaltexts" in _item_html(out)
+
+
+def test_backup_summarizer_choice(monkeypatch):
+    monkeypatch.setenv("MISTRAL_API_KEY", "x")
+    from app.config import Settings
+    from app.digest import backup_summarizer
+    base = dict(scoring_provider="mistral", scoring_model="mistral-small-latest",
+                summary_provider="mistral", summary_model="mistral-large-2512")
+    s = Settings(**base)
+    assert backup_summarizer(s).model == "mistral-small-latest"
+    assert backup_summarizer(Settings(**{**base, "scoring_model": "mistral-large-2512"})) is None
+    assert backup_summarizer(Settings(**{**base, "scoring_provider": "none"})) is None
+    # lokales Auszugsmodell: kein Ausweichen in die Cloud
+    assert backup_summarizer(Settings(**{**base, "summary_provider": "ollama", "summary_model": "qwen3:8b"})) is None
