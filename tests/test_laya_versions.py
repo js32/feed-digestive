@@ -37,7 +37,7 @@ def fake_laya(monkeypatch):
     torch.set_num_threads = lambda n: None
     monkeypatch.setitem(sys.modules, "laya", laya)
     monkeypatch.setitem(sys.modules, "torch", torch)
-    version = {"laya": "0.4.11"}
+    version = {"laya": "0.5.3"}
     import importlib.metadata as md
     monkeypatch.setattr(md, "version", lambda name: version[name])
     return calls, version
@@ -50,11 +50,15 @@ def qfile(tmp_path):
     return p
 
 
-def test_router_gets_no_vega_parameter(fake_laya, qfile):
+def test_vega_stays_off(fake_laya, qfile):
     from app.laya_filter import LayaFilter
     calls, _ = fake_laya
     flt = LayaFilter(qfile, model="auto")
-    assert calls["router"][-1] == {"device": None, "max_loaded": 1}  # 0.4.11 kennt "vega" nicht
+    assert calls["router"][-1] == {"device": None, "max_loaded": 1, "vega": False}  # Laya 0.5: vega ausdrücklich aus
+    _, version = fake_laya
+    version["laya"] = "0.4.11"
+    LayaFilter(qfile, model="auto")
+    assert "vega" not in calls["router"][-1]  # 0.4 kennt den Parameter nicht
     items = [{"feed": "B", "title": "Philosophie heute", "text": "Philosophie " * 20}]
     flt._run_laya(items)
     assert items[0]["laya_features"]["topic_phil"] == 0.9
@@ -92,7 +96,7 @@ def test_laya_try_end_to_end(fake_laya, settings, monkeypatch):
 
     monkeypatch.setattr(T, "make_source", lambda s: Src())
     out = T.run(s, "multilingual", 6)
-    assert "Laya 0.4.11, Modell multilingual, 6 Artikel" in out
+    assert "Laya 0.5.3, Modell multilingual, 6 Artikel" in out
     assert "Rangkorrelation +0.8" in out or "Rangkorrelation +0.9" in out
     assert "Von den 2 besten laut Mistral landen 2" in out
     assert "laya-try auto 6" in out

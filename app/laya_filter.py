@@ -57,9 +57,13 @@ class LayaFilter:
             self.laya_version = version("laya")
         except Exception:  # noqa: BLE001
             self.laya_version = "?"
-        # Das Image legt Laya 0.4.11 fest. Laya 0.5 mit seinem Sprachmodell-Leser "vega" wurde getestet und
-        # verworfen: auf einer CPU viel langsamer, über 3 GB RAM, und die Rangfolge passte schlechter zu Mistral.
-        self.router = Router(device=device or os.environ.get("LAYA_DEVICE") or None, max_loaded=1)
+        # Das Image legt Laya 0.5.3 fest, mit den bewährten Encodern. Den Sprachmodell-Leser "vega" schaltet Laya 0.5
+        # von selbst ein, sobald das Paket vegaml installiert ist – hier ausdrücklich aus. vega wurde getestet und
+        # verworfen: auf einer CPU rund 200 s pro Artikel, fast 5 GB RAM, und die Rangfolge passte schlecht zu Mistral.
+        kwargs = {"device": device or os.environ.get("LAYA_DEVICE") or None, "max_loaded": 1}
+        if not self.laya_version.startswith("0.4"):
+            kwargs["vega"] = False  # 0.4 kennt den Parameter nicht
+        self.router = Router(**kwargs)
         log.info("Laya %s, Modell %s", self.laya_version, self.model or "auto")
         self.questions = self._build_questions()
 

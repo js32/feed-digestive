@@ -293,7 +293,7 @@ class Settings:
             data_dir=Path(_env("DATA_DIR", "/data") or "/data"),
             config_dir=Path(_env("CONFIG_DIR", "/config") or "/config"),
         )
-        if s.laya_model.lower() == "vega":  # gibt es nicht mehr (Laya 0.5 nicht mehr im Image)
+        if s.laya_model.lower() == "vega":  # vega ist nicht mehr dabei
             import logging
             logging.getLogger("feed-digestive").warning("LAYA_MODEL=vega gibt es nicht mehr – nehme auto. "
                                                         "Zeile LAYA_MODEL aus der .env löschen.")

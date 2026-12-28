@@ -43,7 +43,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"   # für Dienste auf dem Host (z. B. Miniflux)
     # Laya braucht beim Lauf ca. 1,5–2 GB RAM; Grenze schützt die anderen Dienste
-    mem_limit: "${DIGEST_MEM_LIMIT:-3g}"
+    mem_limit: "${DIGEST_MEM_LIMIT:-4g}"
     cpus: "${DIGEST_CPUS:-2}"
     read_only: true
     tmpfs:

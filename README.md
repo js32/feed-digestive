@@ -245,9 +245,10 @@ the articles themselves can be in any language (`LAYA_MODEL=auto` picks the Engl
 checkpoint per article and groups articles by language, so each model is loaded once per run;
 `multilingual` uses one model for all and is faster and lighter).
 
-**Laya version.** The image pins Laya 0.4.11. Laya 0.5 and its language-model reader "vega" were tested on a
-real installation and dropped: about 200 s per article, nearly 5 GB of RAM, a ranking that barely matched Mistral's,
-and the classic models needed more memory under 0.5 too. `python -m app laya-try auto 20` and
+**Laya version.** The image pins Laya 0.5.3 with its classic encoders. Laya 0.5's language-model reader "vega"
+was tested on a real installation and dropped (about 200 s per article, nearly 5 GB of RAM, a ranking that barely
+matched Mistral's); the image does not install it and the filter switches it off explicitly. With Laya, a run
+needs a bit more than 3 GB, hence the default `DIGEST_MEM_LIMIT=4g`. `python -m app laya-try auto 20` and
 `laya-try multilingual 20` compare the remaining models on your own articles (speed, memory, agreement with Mistral).
 
 Two ways to run it:
@@ -292,7 +293,7 @@ A `PRESET` only fills in defaults – anything you set yourself in `.env` still 
 Tips:
 - `WITH_LAYA=0` makes the image about 1 GB smaller (no PyTorch) – useful when the disk is tight too.
   Changing `WITH_*` needs `docker compose build`.
-- `DIGEST_MEM_LIMIT` (default `3g`) protects the other services: if the digest hits the limit, only
+- `DIGEST_MEM_LIMIT` (default `4g`) protects the other services: if the digest hits the limit, only
   the digest is stopped. With level 1 or 2, `1g` is plenty.
 - Each scheduled run is a process of its own, so its memory is returned as soon as it ends; between
   runs the container needs only a little RAM for the web server.
@@ -614,7 +615,7 @@ don't touch.
 |---|---|---|
 | `WITH_LAYA` | `1` | Build the image with Laya (PyTorch CPU, ~1 GB larger). `0` for a slim image if you use `PREFILTER=embeddings` or `none`. Needs `docker compose build`. Versions of PyTorch, transformers & co. are pinned in `constraints-laya.txt`, so a rebuild doesn't silently pull a new PyTorch. |
 | `WITH_EMBEDDINGS` | `1` | Build the image with fastembed (~200 MB), needed for `PREFILTER=embeddings` and `EMBEDDINGS=true`. |
-| `DIGEST_MEM_LIMIT` | `3g` | Memory limit for the digest container. |
+| `DIGEST_MEM_LIMIT` | `4g` | Memory limit for the digest container. |
 | `DIGEST_CPUS` | `2` | CPU limit for the digest container. |
 | `OLLAMA_MEM_LIMIT` | `6g` | Memory limit for the optional Ollama container. |
 | `HTTP_PORT` | `8080` | Port inside the container. The host port (`127.0.0.1:8087`) is set in `docker-compose.yml`. |
