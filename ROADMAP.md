@@ -59,13 +59,12 @@ Laya stays the core pre-filter – a local model that answers readable questions
 what sets this project apart. Embeddings stay as the light alternative for small servers. That makes
 Laya's speed and memory use the open issue:
 
-- [x] Laya 0.5 selectable (`LAYA_VERSION`), `LAYA_MODEL=vega` to try, `laya-try` to compare models on your own
-      articles
-- [ ] Decide after `laya-try` on the server: stay with the classic encoders, or switch to vega if it clearly wins
-      and fits in RAM
+- [x] Laya 0.5 tried, vega tested and dropped (slow, nearly 5 GB, poor agreement with Mistral); pinned to 0.5.3
+      with the classic encoders
 - [ ] **Laya via ONNX Runtime** (`LAYA_BACKEND=onnx`, same fp32 weights, identical answers, ~1.45× faster on CPU
-      per Laya's authors) – implemented on branch `onnx`; the export failed on a full disk and has not been
-      tested on a real checkpoint yet. Next step: export with enough free disk space, compare answers, merge
+      per Laya's authors) – on branch `onnx-053` for Laya 0.5.3, tested with a tiny random checkpoint (export,
+      same answers as PyTorch, router). The first try on 0.4.11 failed on a full disk; `laya-export` now checks
+      the space first. Next step: export and compare on the real checkpoints, then merge
 - [ ] int4 weight-only variant as an option, checked against your own data with `laya-export --check`
       (int8 dropped: Laya's authors measured a real accuracy loss)
 - [x] Laya learns its weights from the LLM scores, plus control sample and seats per topic

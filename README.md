@@ -250,6 +250,20 @@ matched Mistral's); the image does not install it and the filter switches it off
 needs a bit more than 3 GB, hence the default `DIGEST_MEM_LIMIT=4g`. `python -m app laya-try auto 20` and
 `laya-try multilingual 20` compare the remaining models on your own articles (speed, memory, agreement with Mistral).
 
+**Laya via ONNX Runtime (`LAYA_BACKEND=onnx`, experimental, branch `onnx-053`).** The same official model and
+weights in 32 bit, run by ONNX Runtime instead of PyTorch – Laya's authors report about 1.45× the speed on a CPU.
+Answers match PyTorch up to rounding. Export once, then compare on your own unread articles:
+
+```bash
+docker compose exec digest python -m app laya-export     # export, verify, compare 5 articles (--check N)
+docker compose exec digest python -m app laya-compare    # compare again later
+```
+
+The export checks the free space first (about 1.8 GB for the English model and 1.4 GB for the multilingual one,
+in `data/laya-onnx/`) and needs a lot of RAM for a few minutes – raise `DIGEST_MEM_LIMIT` to `6g` temporarily if
+it gets stopped. Switch with `LAYA_BACKEND=onnx`, back with `LAYA_BACKEND=torch`. Stored Laya answers stay valid.
+The export script is vendored unchanged from Laya v0.5.3 (`app/vendor/laya_export_onnx.py`, Apache 2.0).
+
 Two ways to run it:
 - **Laya + LLM** (recommended): `PREFILTER=laya` plus a scoring provider.
 - **Laya only**: `SCORING_PROVIDER=none`, `MIN_SCORE=4`. Scoring costs nothing; only the
@@ -512,6 +526,7 @@ Laya only (`PREFILTER=laya`):
 | `LAYA_THREADS` | `0` | CPU threads for Laya. `0` = the cores this container may use (from the Docker `cpus:` limit). |
 | `LAYA_CHUNK` | `32` | Progress is logged and results are saved every N articles, so an aborted run loses nothing. |
 | `LAYA_DEVICE` | – | `cpu`, `cuda` or `xpu`. Empty lets Laya choose. |
+| `LAYA_BACKEND` | `torch` | `onnx` runs Laya through ONNX Runtime after `laya-export` (experimental, see "Laya via ONNX Runtime"). |
 
 The questions Laya asks are in `config/laya_questions.json`.
 

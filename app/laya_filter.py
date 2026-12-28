@@ -63,7 +63,16 @@ class LayaFilter:
         kwargs = {"device": device or os.environ.get("LAYA_DEVICE") or None, "max_loaded": 1}
         if not self.laya_version.startswith("0.4"):
             kwargs["vega"] = False  # 0.4 kennt den Parameter nicht
-        self.router = Router(**kwargs)
+        backend = (os.environ.get("LAYA_BACKEND") or "torch").strip().lower()
+        if backend == "onnx":  # gleiches Modell, andere Ausführung (siehe laya_onnx.py)
+            from .laya_onnx import make_router
+            kwargs.pop("device")  # ONNX Runtime läuft hier auf der CPU
+            self.router = make_router(Path(os.environ.get("DATA_DIR", "/data")), **kwargs)
+        elif backend == "torch":
+            self.router = Router(**kwargs)
+        else:
+            raise SystemExit(f"LAYA_BACKEND={backend!r} unbekannt – erlaubt: torch, onnx")
+        self.backend = backend
         log.info("Laya %s, Modell %s", self.laya_version, self.model or "auto")
         self.questions = self._build_questions()
 

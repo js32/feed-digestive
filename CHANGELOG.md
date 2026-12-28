@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Branch `onnx-053`: Laya via ONNX Runtime for Laya 0.5.3 (`LAYA_BACKEND=onnx`, `laya-export`, `laya-compare`).
+  Export script vendored from Laya v0.5.3; the router keeps the language switch and keeps vega off; the export
+  checks free disk space before it starts. Tested with a tiny random checkpoint (export, same answers as PyTorch,
+  router, filter switch); not yet on the real checkpoints.
 - Fewer settings to think about, same digest. Effective settings were compared field by field before and after
   for a real installation and the defaults: identical.
   - Removed: `STAR_POLL_MINUTES` (fixed at 15), `EXPLORE_MIN_REGULAR` (fixed at 4), the old name `NTFY_DETAILS`

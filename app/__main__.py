@@ -9,6 +9,8 @@
   python -m app laya-questions  Laya-Fragen aus interests.md erzeugen
   python -m app privacy-report [Tage]  was in den letzten Tagen an LLM-Anbieter ging
   python -m app profile-suggest  Vorschlag für interests.md aus deinen Klicks und Sternen
+  python -m app laya-export [--check N]  Laya als ONNX-Datei exportieren und mit PyTorch vergleichen
+  python -m app laya-compare [--check N]  nur vergleichen (nach erfolgtem Export)
   python -m app laya-try MODELL [N]  Laya-Modell (auto|english|multilingual) auf N eigenen Artikeln messen
 """
 from __future__ import annotations
@@ -479,7 +481,7 @@ def check(s: Settings) -> None:
             flt.score([probe])
         except Exception as e:  # sonst endet check ohne Erklärung
             raise SystemExit(f"✗ Laya ({s.laya_model}): {type(e).__name__}: {e}")
-        print(f"✓ Laya ({s.laya_model}): Testartikel bekommt {probe.get('prefilter')}/10 – "
+        print(f"✓ Laya ({s.laya_model}, {flt.backend}): Testartikel bekommt {probe.get('prefilter')}/10 – "
               f"{probe.get('prefilter_why', '')}", flush=True)
         # Laya-Modell (1–2,5 GB) freigeben, bevor Embeddings und LLM-Test laufen – sonst droht auf
         # kleinen Servern der OOM-Killer, und check bricht kommentarlos ab
@@ -580,6 +582,20 @@ def main() -> None:
     elif cmd == "profile-suggest":
         from .profile_suggest import suggest
         print(suggest(s))
+    elif cmd in ("laya-export", "laya-compare"):
+        from . import laya_onnx
+        args = sys.argv[2:]
+        n = int(args[args.index("--check") + 1]) if "--check" in args else 5
+        if cmd == "laya-export":
+            laya_onnx.export(s, check=n)
+        else:
+            laya_onnx.compare(s, n)
+    elif cmd == "_laya-export-one":  # intern: ein Modell im eigenen Prozess
+        from .laya_onnx import export_one
+        export_one(s, sys.argv[2])
+    elif cmd == "_laya-compare-one":
+        from .laya_onnx import compare_one
+        compare_one(s, sys.argv[2], sys.argv[3])
     elif cmd == "laya-report":
         from .laya_report import report
         print(report(s.data_dir, s.config_dir))

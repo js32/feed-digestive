@@ -11,3 +11,7 @@ huggingface_hub==1.33.0
 numpy==2.5.4
 # Laya 0.5.x braucht zusätzlich cryptography (die vega-Engine, Paket vegaml, wird bewusst nicht installiert)
 cryptography==50.0.2
+# ONNX-Weg (LAYA_BACKEND=onnx, python -m app laya-export), so hier getestet
+onnx==1.24.0
+onnxruntime==1.32.0
+onnxscript==0.7.2
