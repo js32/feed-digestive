@@ -104,7 +104,7 @@ def load_duplicates(data_dir: Path) -> set[str]:
 def prune(data_dir: Path) -> None:
     """Alte Protokollzeilen entfernen, damit die Dateien nicht endlos wachsen."""
     cutoff = (datetime.now(timezone.utc) - timedelta(days=HISTORY_DAYS)).isoformat()
-    for name in ("history.jsonl", "feedback.jsonl", "opens.jsonl", "duplicates.jsonl"):
+    for name in ("history.jsonl", "feedback.jsonl", "duplicates.jsonl"):
         path = data_dir / name
         rows = read_jsonl(path)
         kept = [r for r in rows if r.get("ts", "") >= cutoff]
@@ -121,9 +121,6 @@ def prune(data_dir: Path) -> None:
 def tracked_url(feed_base: str, entry_id) -> str:
     return f"{feed_base}/r/{entry_id}"
 
-
-def pixel_url(feed_base: str, entry_id) -> str:
-    return f"{feed_base}/p/{entry_id}.gif"
 
 
 def is_human(user_agent: str | None, headers=None) -> bool:
@@ -230,12 +227,6 @@ def signals(rows: list[dict], half_life_days: float = 0, now: datetime | None = 
     return out
 
 
-def record_open(data_dir: Path, entry_id: str, user_agent: str | None, since_feed: float | None) -> None:
-    """Messung fürs unsichtbare Bild (OPEN_PIXEL=log) – getrennt von feedback.jsonl, zählt nicht fürs Lernen."""
-    _append(data_dir / "opens.jsonl", [{
-        "ts": datetime.now(timezone.utc).isoformat(), "entry_id": entry_id,
-        "ua": (user_agent or "")[:120], "since_feed": None if since_feed is None else round(since_feed, 1)}])
-
 
 def _bulk(times: list[float]) -> set[int]:
     """Indizes von Einträgen, die in einem Rutsch als gelesen markiert wurden."""
@@ -312,40 +303,3 @@ def collect_reader_reads(s, src, quiet: bool = False) -> int:
     return collect_reads(s.data_dir, entries, day_only=s.privacy == "strict", quiet=quiet)
 
 
-def opens_report(data_dir: Path, days: int = 14) -> str:
-    """Auswertung der Pixel-Messung: lädt der Reader das Bild nur beim Öffnen oder alles vorab?"""
-    rows = read_jsonl(data_dir / "opens.jsonl")
-    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
-    rows = [r for r in rows if r.get("ts", "") >= since]
-    try:
-        digests = json.loads((data_dir / "digests.json").read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        digests = []
-    shown = {str(it.get("entry_id")): (it.get("digest_title") or it.get("title") or "")
-             for d in digests if d.get("generated_at", "") >= since for it in d.get("items", [])}
-    if not rows:
-        return (f"Keine Pixel-Abrufe in den letzten {days} Tagen. OPEN_PIXEL=log gesetzt, Container neu "
-                "gestartet und der Reader hat den Feed seitdem geladen?")
-    first: dict[str, dict] = {}
-    for r in rows:
-        first.setdefault(str(r["entry_id"]), r)
-    times = [datetime.fromisoformat(r["ts"]).timestamp() for r in first.values()]
-    bulk = _bulk(times)
-    quick = [r for r in first.values() if r.get("since_feed") is not None and r["since_feed"] < 120]
-    lines = [f"Pixel-Messung, letzte {days} Tage",
-             f"Gezeigte Artikel: {len(shown)}   mit Pixel-Abruf: {len(first)} "
-             f"({len(first) / max(1, len(shown)):.0%})",
-             f"davon in Gruppen (≥{BULK_MIN} innerhalb {BULK_SECONDS} s – sieht nach Vorladen aus): {len(bulk)}",
-             f"davon bis 2 min nach einem Feed-Abruf: {len(quick)}",
-             "Kennungen: " + ", ".join(sorted({(r.get('ua') or '?')[:40] for r in rows}))[:400], ""]
-    if len(first) >= 0.8 * max(1, len(shown)) and len(bulk) >= 0.5 * len(first):
-        lines.append("→ Der Reader lädt das Bild offenbar für fast alles vorab. Als Signal untauglich.")
-    elif len(first) < 0.8 * max(1, len(shown)) and len(bulk) < 0.3 * max(1, len(first)):
-        lines.append("→ Sieht nach echten Öffnungen aus: nur ein Teil, einzeln über den Tag verteilt.")
-    else:
-        lines.append("→ Noch nicht eindeutig – ein paar Tage weiter messen.")
-    lines.append("\nErste Abrufe (neueste zuerst):")
-    for i, r in sorted(enumerate(first.values()), key=lambda t: t[1]["ts"], reverse=True)[:25]:
-        mark = " [Gruppe]" if i in bulk else ""
-        lines.append(f"  {r['ts'][5:16].replace('T', ' ')}{mark}  {shown.get(str(r['entry_id']), r['entry_id'])[:60]}")
-    return "\n".join(lines)

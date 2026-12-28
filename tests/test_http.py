@@ -61,9 +61,15 @@ def test_no_open_redirect(server):
 
 def test_old_vote_links_are_gone(server):
     c, d = server
-    r = c.get("/tok/v/a1/up", headers=UA)
-    assert r.status_code == 410 and "Stern" in r.text
+    assert c.get("/tok/v/a1/up", headers=UA).status_code == 404
     assert _feedback(d) == []
+
+
+def test_old_pixel_only_served(server):
+    c, d = server
+    r = c.get("/tok/p/a1.gif", headers=UA)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/gif"
+    assert not (d / "opens.jsonl").exists()
 
 
 def test_click_ignored_for_bots_and_prefetch(server):
@@ -100,7 +106,7 @@ def test_report_whitelist(server, monkeypatch):
         assert c.get(f"/tok/status/report/{bad}").status_code == 404
     assert c.head("/tok/status/report/learn").status_code == 404  # HEAD startet keinen Bericht
     assert seen == ["learn"]
-    assert set(REPORTS) == {"learn", "laya", "privacy", "opens", "profile"}
+    assert set(REPORTS) == {"learn", "laya", "privacy", "profile"}
 
 
 def test_report_runs_in_subprocess(settings):

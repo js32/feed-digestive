@@ -6,7 +6,6 @@
   python -m app check     Verbindung zu Feedreader und LLMs testen
   python -m app learn     zeigen, was aus Klicks und Sternen gelernt wurde
   python -m app laya-report  auswerten, welche Laya-Fragen etwas taugen
-  python -m app opens-report [Tage]  Pixel-Messung auswerten (OPEN_PIXEL=log)
   python -m app laya-questions  Laya-Fragen aus interests.md erzeugen
   python -m app privacy-report [Tage]  was in den letzten Tagen an LLM-Anbieter ging
   python -m app profile-suggest  Vorschlag für interests.md aus deinen Klicks und Sternen
@@ -115,8 +114,7 @@ def _next_run(s: Settings) -> datetime:
 # 1×1 transparentes GIF
 # Berichte, die die Status-Seite anzeigen kann: Name in der URL -> Befehl. Feste Liste, keine Eingaben
 # aus der Anfrage landen in der Kommandozeile.
-REPORTS = {"learn": ["learn"], "laya": ["laya-report"], "privacy": ["privacy-report"], "opens": ["opens-report"],
-           "profile": ["profile-suggest"]}
+REPORTS = {"learn": ["learn"], "laya": ["laya-report"], "privacy": ["privacy-report"], "profile": ["profile-suggest"]}
 _report_lock = threading.Lock()
 
 
@@ -148,7 +146,6 @@ def _make_handler(s: Settings):
     # Cookie-Pfad: der geheime Ordner. "/<token>/status" allein würde /<token>/status.json nicht abdecken –
     # Browser schicken ein Cookie nur für den Pfad selbst und für das, was mit "/" darunter liegt.
     cookie_path = f"{prefix}/"
-    vote_re = re.compile(rf"^{re.escape(prefix)}/v/([A-Za-z0-9_-]{{1,64}})/(up|down)$")
     settings_path = status_path + "/settings"
     interests_path = status_path + "/interests"
     version_re = re.compile(rf"^{re.escape(interests_path)}/version/({interests.VERSION_RE.pattern[1:-1]})$")
@@ -156,7 +153,6 @@ def _make_handler(s: Settings):
     pick_re = re.compile(rf"^{re.escape(status_path)}/pick/([A-Za-z0-9_-]{{1,64}})$")
     topic_re = re.compile(rf"^{re.escape(prefix)}/topic/([a-z0-9-]{{1,64}})\.xml$")
     pixel_re = re.compile(rf"^{re.escape(prefix)}/p/([A-Za-z0-9_-]{{1,64}})\.gif$")
-    last_feed_fetch = [None]  # Zeitpunkt des letzten Feed-Abrufs, für die Pixel-Messung
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "feed-digestive"
@@ -166,7 +162,6 @@ def _make_handler(s: Settings):
             if path == "/healthz":
                 return self._send(200, b"ok", "text/plain")
             if path == s.feed_path and feed_file.exists():
-                last_feed_fetch[0] = time.monotonic()
                 return self._send(200, feed_file.read_bytes(), "application/atom+xml; charset=utf-8")
             m = topic_re.match(path)
             if m:  # Themenfeed – der Name kann nur Kleinbuchstaben, Ziffern und "-" enthalten
@@ -219,14 +214,7 @@ def _make_handler(s: Settings):
             if path == status_path + "/logs":
                 q = dict(re.findall(r"(?:^|&)(after|gen)=(\d+)", query))
                 return self._json(status.read_log(s.data_dir, int(q.get("after", 0)), int(q.get("gen", 0))))
-            if vote_re.match(path):  # Links aus alten Digests, die der Reader noch gespeichert hat
-                return self._send(410, "👍/👎 gibt es nicht mehr. Was zählt: „Zum Artikel“ antippen "
-                                       "oder im Reader einen Stern setzen.".encode(), "text/plain; charset=utf-8")
-            m = pixel_re.match(path)
-            if m:
-                if self.command == "GET" and s.open_pixel == "log" and feedback.lookup_url(s.data_dir, m.group(1)):
-                    since = time.monotonic() - last_feed_fetch[0] if last_feed_fetch[0] else None
-                    feedback.record_open(s.data_dir, m.group(1), self.headers.get("User-Agent"), since)
+            if pixel_re.match(path):  # Bild aus der früheren Pixel-Messung in alten Reader-Einträgen: nur ausliefern
                 return self._send(200, PIXEL, "image/gif", cache=False)
             m = redirect_re.match(path)
             if m:
@@ -448,7 +436,7 @@ def serve(s: Settings) -> None:
         log.info("Profil PRESET=%s: Vorfilter %s, Embeddings %s", s.preset, s.prefilter, "an" if s.embeddings else "aus")
     log.info("Status-Seite: %s/status", s.feed_base)
     log.info(s.models_line())
-    if s.star_poll_minutes > 0 and (s.use_starred or s.learn):
+    if s.use_starred or s.learn:
         threading.Thread(target=_poll_stars, args=(s,), daemon=True).start()
     if s.run_on_start:
         _run_in_child(s, "Start")
@@ -546,6 +534,10 @@ def main() -> None:
     s = Settings.from_env()
     logging.getLogger().addHandler(status.FileLog(s.data_dir))
     audit.configure(s.data_dir)
+    if cmd in ("serve", "check"):  # nicht bei jedem Lauf – das Log soll es einmal sagen, nicht täglich
+        from .config import stale_keys
+        for note in stale_keys():
+            log.warning(".env: %s", note)
     if cmd == "serve":
         serve(s)
     elif cmd == "run":
@@ -577,9 +569,6 @@ def main() -> None:
     elif cmd == "laya-questions":
         from .laya_questions import run as make_questions
         make_questions(s)
-    elif cmd == "opens-report":
-        days = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 14
-        print(feedback.opens_report(s.data_dir, days))
     elif cmd == "privacy-report":
         days = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 30
         print(audit.report(s.data_dir, days))

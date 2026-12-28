@@ -64,7 +64,7 @@ def check(text: str, prefilter: str = "none") -> list[str]:
     """Hinweise, keine Sperren: Das Profil ist Freitext, nur ein paar Dinge gehen oft schief."""
     from .embed_filter import parse_interests
     notes = []
-    topics, negatives = parse_interests(text)
+    topics, _ = parse_interests(text)
     if not topics:
         notes.append("Keine Themen gefunden: Stichpunkte („- Thema: …“) unter „## Hohe Priorität“ oder "
                      "„## Mittlere Priorität“ fehlen." + (" Der Embeddings-Vorfilter braucht sie."

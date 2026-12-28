@@ -43,7 +43,7 @@ FIELDS: dict[str, Field] = {
     "DIGEST_TIME": Field("Das Wichtigste", "Wann kommt der Digest?", "Uhrzeit des täglichen Laufs. Wirkt sofort, "
                          "ohne Neustart.", "time", default="06:30", basic=True),
     "ARTICLES": Field("Das Wichtigste", "Wie viele Artikel?", "Pro Digest, Zufallsfund eingerechnet. Gibt es nicht "
-                      "genug gute, wird es auch mal weniger.", "range", lo=1, hi=50, default="10", basic=True,
+                      "genug gute, wird es auch mal weniger.", "range", lo=0, hi=50, default="6-10", basic=True,
                       presets=(("3-5", "wenige (3–5)"), ("5-8", "mittel (5–8)"), ("8-10", "normal (8–10)"),
                                ("12-15", "viele (12–15)"))),
     "MIN_SCORE": Field("Das Wichtigste", "Wie wählerisch?", "Ab welcher Bewertung (0–10) ein Artikel in Frage kommt. "
@@ -177,7 +177,7 @@ def normalize(key: str, value) -> str:
         if not m:
             raise Invalid(f"{f.label}: Zahl oder Bereich, z. B. 8-10")
         lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
-        if not f.lo <= lo <= hi <= f.hi:
+        if not f.lo <= lo <= hi <= f.hi or hi < 1:
             raise Invalid(f"{f.label}: erst die kleinere, dann die größere Zahl, höchstens {f.hi:g}")
         return f"{lo}-{hi}" if lo != hi else str(lo)
     if f.kind == "text":

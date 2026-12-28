@@ -132,9 +132,11 @@ def test_bark_icon_setting(env, monkeypatch, value, expected):
     assert sent[0]["json"].get("icon") == expected
 
 
-def test_old_setting_name_still_works(env):
+def test_old_setting_name_is_reported(env):
+    from app.config import stale_keys
     env.setenv("NTFY_DETAILS", "true")
-    assert Settings.from_env().notify_details is True
+    assert Settings.from_env().notify_details is False
+    assert any("NOTIFY_DETAILS" in n for n in stale_keys())
 
 
 def test_failure_message_hides_details_by_default(env, monkeypatch):

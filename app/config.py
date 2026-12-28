@@ -22,6 +22,34 @@ PRESETS: dict[str, dict[str, str]] = {
     "api-only": {"PREFILTER": "none", "EMBEDDINGS": "false", "MAX_ENTRIES": "150", "SELECT_FROM": "new"},
 }
 _preset: dict[str, str] = {}
+
+# Zeilen, die nichts mehr bewirken – stehen sie noch in der .env, sagt das Log es beim Start (kein Fehler).
+GONE = {
+    "STAR_POLL_MINUTES": "Sterne werden fest alle 15 Minuten übernommen",
+    "EXPLORE_MIN_REGULAR": "fest: Zufallsfund erst ab 4 regulären Artikeln",
+    "NTFY_DETAILS": "heißt NOTIFY_DETAILS",
+    "OPEN_PIXEL": "Pixel-Messung entfernt",
+    "LAYA_VERSION": "Laya ist fest 0.5.3",
+    "WITH_VEGA": "vega entfernt",
+    "LAYA_VEGA_READER": "vega entfernt",
+}
+# Gilt weiterhin, solange ARTICLES fehlt – aber bitte ersetzen
+OLD = {"TOP_N": "ARTICLES", "MIN_ITEMS": "ARTICLES"}
+
+
+def stale_keys() -> list[str]:
+    """Hinweise für das Log: Zeilen in der .env, die nichts mehr bewirken oder einen neuen Namen haben."""
+    out = [f"{k} wird nicht mehr gelesen ({why}) – Zeile kann aus der .env" for k, why in GONE.items()
+           if (os.environ.get(k) or "").strip()]
+    if not (os.environ.get("ARTICLES") or "").strip():
+        out += [f"{k} gilt noch, bitte durch ARTICLES ersetzen (z. B. ARTICLES=5-10 = mindestens 5, höchstens 10)"
+                for k in OLD if (os.environ.get(k) or "").strip()]
+    else:
+        out += [f"{k} wird ignoriert, weil ARTICLES gesetzt ist – Zeile kann aus der .env"
+                for k in OLD if (os.environ.get(k) or "").strip()]
+    return out
+
+
 _overrides: dict[str, str] = {}  # aus der Status-Seite (data/settings.json), nur Schlüssel der Positivliste
 
 
@@ -48,6 +76,14 @@ def _float(name: str, default: float) -> float:
 
 def _bool(name: str, default: bool) -> bool:
     return (_env(name, "true" if default else "false") or "").lower() in ("1", "true", "yes", "ja", "on")
+
+
+def _installed(module: str) -> bool:
+    from importlib.util import find_spec
+    try:
+        return find_spec(module) is not None
+    except (ImportError, ValueError):
+        return False
 
 
 def _list(name: str) -> list[str]:
@@ -115,13 +151,12 @@ class Settings:
     track_clicks: bool = True
     signal_half_life_days: float = 30.0  # nach so vielen Tagen zählt ein Klick/Stern noch halb (0 = aus)
     read_signal: bool = False    # Lesestatus im Reader als Signal (nur ohne Wegsortieren sinnvoll)
-    open_pixel: str = "off"      # off | log: unsichtbares Bild nur protokollieren (Messung)
     learn: bool = True
     learn_max_share: float = 0.3  # höchster Anteil der Klicks am Vorfilter-Wert (0–1)
     feedback_days: int = 7
-    star_poll_minutes: int = 15
+    star_poll_minutes: int = 15  # fest, nicht mehr einstellbar
     explore_slots: int = 1
-    explore_min_regular: int = 4
+    explore_min_regular: int = 4  # fest, nicht mehr einstellbar
     examples_in_prompt: int = 120
     summary_profile: str = "full"
     privacy: str = "standard"
@@ -237,7 +272,7 @@ class Settings:
             use_starred=_bool("USE_MINIFLUX_STARRED", not strict),
             scoring_provider=(_env("SCORING_PROVIDER", "anthropic") or "").lower(),
             scoring_model=_env("SCORING_MODEL", "") or "",
-            summary_provider=(_env("SUMMARY_PROVIDER", "anthropic") or "").lower(),
+            summary_provider=(_env("SUMMARY_PROVIDER", "anthropic") or "").lower(),  # leer: siehe unten
             summary_model=_env("SUMMARY_MODEL", "") or "",
             scoring_batch_size=_int("SCORING_BATCH_SIZE", 40),
             prefilter=(_env("PREFILTER", "none") or "none").lower(),
@@ -249,7 +284,7 @@ class Settings:
             laya_model=_env("LAYA_MODEL", "auto") or "auto",
             laya_max_len=_int("LAYA_MAX_LEN", 1024),
             laya_batch_size=_int("LAYA_BATCH_SIZE", 8),
-            embeddings=_bool("EMBEDDINGS", False),
+            embeddings=_bool("EMBEDDINGS", _installed("fastembed")),  # Standard: an, wenn im Image
             embedding_model=_env("EMBEDDING_MODEL", cls.embedding_model) or cls.embedding_model,
             dedup_similarity=float(_env("DEDUP_SIMILARITY", "0.75") or 0.75),
             dedup_days=_int("DEDUP_DAYS", 14),
@@ -258,13 +293,10 @@ class Settings:
             track_clicks=_bool("TRACK_CLICKS", True),
             signal_half_life_days=max(0.0, _float("SIGNAL_HALF_LIFE_DAYS", 30.0)),
             read_signal=_bool("READ_SIGNAL", False),
-            open_pixel=(_env("OPEN_PIXEL", "off") or "off").lower(),
             learn=_bool("LEARN", True),
             learn_max_share=max(0.0, min(1.0, _float("LEARN_MAX_SHARE", 0.3))),
             feedback_days=_int("FEEDBACK_DAYS", 7),
-            star_poll_minutes=_int("STAR_POLL_MINUTES", 15),
             explore_slots=_int("EXPLORE_SLOTS", 1),
-            explore_min_regular=_int("EXPLORE_MIN_REGULAR", 4),
             examples_in_prompt=_int("EXAMPLES_IN_PROMPT", 0 if strict else 120),
             summary_profile=(_env("SUMMARY_PROFILE", "lean" if strict else "full") or "full").lower(),
             top_n=_int("TOP_N", 10),
@@ -282,7 +314,7 @@ class Settings:
             bark_url=_env("BARK_URL", "") or "",
             bark_icon="" if (_env("BARK_ICON", BARK_ICON) or "").lower() in ("off", "false", "0", "none")
             else (_env("BARK_ICON", BARK_ICON) or ""),
-            notify_details=_bool("NOTIFY_DETAILS", _bool("NTFY_DETAILS", False)),  # NTFY_DETAILS: alter Name
+            notify_details=_bool("NOTIFY_DETAILS", False),
             keep_days=_int("KEEP_DAYS", 30),
             digest_time=_env("DIGEST_TIME", "06:30") or "06:30",
             tz=_env("TZ", "Europe/Berlin") or "Europe/Berlin",
@@ -293,6 +325,9 @@ class Settings:
             data_dir=Path(_env("DATA_DIR", "/data") or "/data"),
             config_dir=Path(_env("CONFIG_DIR", "/config") or "/config"),
         )
+        # Ein Modell für alles: Fehlen SUMMARY_PROVIDER und SUMMARY_MODEL, schreibt das Bewertungsmodell auch die Auszüge
+        if not _env("SUMMARY_PROVIDER") and not _env("SUMMARY_MODEL") and s.scoring_provider != "none":
+            s.summary_provider, s.summary_model = s.scoring_provider, s.scoring_model
         if s.laya_model.lower() == "vega":  # vega ist nicht mehr dabei
             import logging
             logging.getLogger("feed-digestive").warning("LAYA_MODEL=vega gibt es nicht mehr – nehme auto. "
@@ -304,7 +339,7 @@ class Settings:
 
     def _apply_articles(self, value: str) -> None:
         """ARTICLES=8-10: mindestens 8, höchstens 10 Artikel pro Digest, Zufallsfund eingerechnet.
-        ARTICLES=10: immer bis zu 10. Ersetzt TOP_N und MIN_ITEMS."""
+        ARTICLES=10: immer bis zu 10. Ersetzt die alten TOP_N und MIN_ITEMS (die gelten nur noch ohne ARTICLES)."""
         value = value.replace(" ", "")
         if not value:
             return
@@ -312,8 +347,8 @@ class Settings:
         if not m:
             raise SystemExit(f"ARTICLES={value!r} verstehe ich nicht – Beispiel: ARTICLES=8-10")
         lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
-        if not 1 <= lo <= hi:
-            raise SystemExit(f"ARTICLES={value}: erst die kleinere, dann die größere Zahl, z. B. 8-10")
+        if not (0 <= lo <= hi and hi >= 1):
+            raise SystemExit(f"ARTICLES={value}: erst die kleinere, dann die größere Zahl, z. B. 8-10 (0-10 = nie auffüllen)")
         self.top_n = hi
         # MIN_ITEMS zählt nur reguläre Artikel; der Zufallsfund kommt erst ab EXPLORE_MIN_REGULAR dazu
         regular = lo - self.explore_slots

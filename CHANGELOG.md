@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Fewer settings to think about, same digest. Effective settings were compared field by field before and after
+  for a real installation and the defaults: identical.
+  - Removed: `STAR_POLL_MINUTES` (fixed at 15), `EXPLORE_MIN_REGULAR` (fixed at 4), the old name `NTFY_DETAILS`
+    (use `NOTIFY_DETAILS`), and the `OPEN_PIXEL` measurement with `opens-report` and its report button. Old
+    pixel images in reader entries are still served, nothing is logged. The 👍/👎 links of v1.1 now return 404.
+  - `TOP_N` and `MIN_ITEMS` are replaced by `ARTICLES`; they still work while `ARTICLES` is not set.
+    `ARTICLES=0-10` never tops up (the old `MIN_ITEMS=0`).
+  - At start-up (and with `check`) the log names `.env` lines that are no longer read or should be replaced.
+  - Kept on purpose, though rarely changed: `ONLY_UNREAD` (narrows `SELECT_FROM=new`), `TRACK_CLICKS` (direct
+    links without the redirect), `SCORING_BATCH_SIZE` (smaller batches for local models), `FEEDBACK_DAYS`, the
+    Laya memory settings and all privacy settings.
+- New installations need less: without `SUMMARY_PROVIDER` and `SUMMARY_MODEL` the scoring model writes the excerpts
+  too, and embeddings are on whenever the image includes them (`EMBEDDINGS=false` still turns them off).
+- `.env.example` is down from 184 to about 35 lines: only what every installation needs. The README's settings
+  reference opens with the four everyday settings, which are also on the status page.
 - Settings card: four everyday questions on top as plain-language choices – when (run time), how many articles,
   how picky (`MIN_SCORE`: generous 5 / normal 6 / picky 7 / very picky 8) and how varied (`MAX_PER_TOPIC`) – each
   with "eigener Wert …" for any other value. Everything else is folded under "Für Fortgeschrittene". The run time

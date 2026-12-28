@@ -76,9 +76,7 @@ MINIFLUX_URL=https://miniflux.example.org
 MINIFLUX_API_TOKEN=...               # Miniflux → Settings → API Keys
 
 SCORING_PROVIDER=mistral             # anthropic | openai | mistral | openrouter | gemini | ollama | custom
-SCORING_MODEL=mistral-small-latest
-SUMMARY_PROVIDER=mistral
-SUMMARY_MODEL=mistral-medium-latest
+SCORING_MODEL=mistral-small-latest   # writes the excerpts too, unless you set SUMMARY_PROVIDER/SUMMARY_MODEL
 MISTRAL_API_KEY=...
 
 PUBLIC_URL=https://digest.example.org
@@ -91,8 +89,9 @@ PREFILTER=embeddings                 # light local pre-filter, see "Choosing a p
 # PRIVACY=strict                     # send as little about you as possible, see Privacy
 ```
 
-Every other setting has a sensible default; `.env.example` lists them all with a short
-explanation at the top and keeps the block to fill in short.
+Every other setting has a sensible default. `.env.example` contains only what every installation needs;
+the everyday choices (how many articles, how picky, when) are easiest on the status page, and every
+option is explained in the [settings reference](#settings-reference).
 
 Then build, check and do a test run:
 
@@ -258,8 +257,8 @@ Two ways to run it:
 
 ### Embeddings: duplicates, topics, "similar to your stars"
 
-Enabled with `EMBEDDINGS=true`, and automatically with `PREFILTER=embeddings` (the default image
-includes it; build with `WITH_EMBEDDINGS=0` to leave it out). A small multilingual model (~220 MB, downloaded to `data/fastembed/` on first use)
+On whenever the image includes it (the default; build with `WITH_EMBEDDINGS=0` to leave it out, or set
+`EMBEDDINGS=false` to keep it installed but unused). A small multilingual model (~220 MB, downloaded to `data/fastembed/` on first use)
 turns every candidate into a vector, locally on the CPU in a few seconds. That gives you:
 
 - **One story, one entry:** if two articles tell the same story, e.g. an English and a German
@@ -348,11 +347,11 @@ that arrived since the last run.
 ### How many articles
 
 Usually one setting is enough: `ARTICLES=8-10` means at least 8 and at most 10 articles per
-digest, the random pick included. Under the hood, everything scoring at least `MIN_SCORE` (6/10)
-goes in, up to the maximum (`TOP_N`). If that's fewer than the minimum (`MIN_ITEMS`), the digest
+digest, the random pick included (default: up to 10, at least 5 regular ones). Under the hood, everything
+scoring at least `MIN_SCORE` (6/10) goes in, up to the maximum. If that's fewer than the minimum, the digest
 is topped up with the next best articles, but never below `FLOOR_SCORE`. To keep one topic from taking over, at most `MAX_PER_TOPIC` (3) articles per topic
 go in first; the free seats then go to other topics that score at least `MIN_SCORE` − 1. Topped-up
-articles are marked with ↓ and "aufgefüllt"; `MIN_ITEMS=0` never tops up. `FEED_MODE=items` turns every
+articles are marked with ↓ and "aufgefüllt"; `ARTICLES=0-10` never tops up. `FEED_MODE=items` turns every
 article into its own feed entry instead of one daily digest.
 
 With `GROUP_TOPICS=true` (default) the summary model sorts the selected articles into a few topic
@@ -400,19 +399,14 @@ deleted, so the model follows interests that shift. `0` turns fading off.
   they have it. Needs the status page
   login if you set `STATUS_PASSWORD`; doesn't work while a digest is being built. Articles far below
   the cut-off aren't listed – a star in your reader still counts for those.
-- **No explicit "less of this":** the 👍/👎 links of v1.1 are gone – readers that load the full
-  article dropped them anyway, and "shown, but left alone" does the same job without a tap. A late
-  click still turns such an example positive.
+- **No explicit "less of this":** "shown, but left alone" does the job without a tap. A late click
+  still turns such an example positive.
 - **Read (`READ_SIGNAL=true`, off by default):** with `FEED_MODE=items` the reader's read status of
   each digest entry is fetched from Miniflux. Only useful if you never mark entries as read to tidy
   up – a reader can't tell the app whether you actually read something. "Mark all as read" (4 or
   more within 15 seconds) is ignored. Not yet available with the Google Reader API.
-- **Measuring "opened" (`OPEN_PIXEL=log`, experimental):** adds an invisible 1×1 image to each
-  article and only *logs* when it's loaded – it does not count for learning. After a week,
-  `python -m app opens-report` shows whether your reader loads it only when you open an entry, or
-  for everything in advance (then it's useless as a signal).
 - **Stars:** stars in your reader, on original articles or on digest entries, are collected on
-  every run and every `STAR_POLL_MINUTES`.
+  every run and every 15 minutes in between.
 - **Learning:** a small logistic regression on the pre-filter's answers (Laya or embeddings)
   predicts what you'll be interested in, with each example weighted by its signal. It works on top
   of the model learned from the LLM's scores. It kicks in after 5 weighted positive and 10
@@ -432,7 +426,6 @@ deleted, so the model follows interests that shift. `0` turns fading off.
 docker compose exec digest python -m app learn    # show what it has learned
 docker compose exec digest python -m app profile-suggest   # suggestion for interests.md
 docker compose exec digest python -m app laya-report   # which Laya questions actually help
-docker compose exec digest python -m app opens-report   # result of the OPEN_PIXEL measurement
 ```
 
 Data is kept in `data/history.jsonl` and `data/feedback.jsonl` for 180 days. Set
@@ -450,6 +443,21 @@ Data is kept in `data/history.jsonl` and `data/feedback.jsonl` for 180 days. Set
 All settings go into `.env`. Docker Compose also reads that file for the container
 settings at the end of this list. Changes to `.env` take effect after `docker compose up -d`.
 Files in `config/` are re-read on every run and need no restart.
+
+**Most installations never touch more than this.** Besides the required lines from
+[Installation](#installation), these change what you get – and they are also on the status page
+(cog menu → Einstellungen), so you don't even need the `.env` for them:
+
+| Question | Setting | Default |
+|---|---|---|
+| When does the digest come? | `DIGEST_TIME` | `06:30` |
+| How many articles? | `ARTICLES` | up to 10, at least 5 |
+| How picky? | `MIN_SCORE` | `6` (5 generous … 8 very picky) |
+| How varied? | `MAX_PER_TOPIC` | `3` per topic |
+
+Everything below is optional. The defaults are what the author runs, except the memory settings for
+small servers ([Small servers](#small-servers-little-ram)) and the privacy settings ([Privacy](#privacy)).
+If the log says a `.env` line "wird nicht mehr gelesen", the setting was removed and the line can go.
 
 | Setting | Default | Description |
 |---|---|---|
@@ -489,7 +497,7 @@ are never shown again.
 |---|---|---|
 | `PREFILTER` | `none` | Score all candidates locally first; only the best go to the LLM. `embeddings` is the light option (seconds, ~200 MB), `laya` the heavier one (~2.5 GB RAM, slow on small CPUs). `none` sends all candidates to the LLM. |
 | `PREFILTER_KEEP` | `40` | How many of the pre-filter's best articles are passed on to the LLM per run. Articles it has already scored don't count. |
-| `PREFILTER_MIN` | `2.0` | Pre-filter score (0–10) below which an article is dropped. At least 3 × `MIN_ITEMS` are always kept (up to `PREFILTER_KEEP`). |
+| `PREFILTER_MIN` | `2.0` | Pre-filter score (0–10) below which an article is dropped. At least three times the digest minimum is always kept (up to `PREFILTER_KEEP`). |
 | `PREFILTER_PER_TOPIC` | `2` | Seats per topic: each topic's best articles go to the LLM first, so rare interests aren't crowded out. `0` = off. |
 | `PREFILTER_EXPLORE` | `5` | Random articles from below the cut-off that the LLM scores as well – training data for `LEARN_FROM_LLM` and a second chance for articles the pre-filter misjudged. |
 | `LEARN_FROM_LLM` | `true` | Learn the pre-filter's weights from the LLM scores (from 30 scored articles on), replacing the hand-set weights and formula step by step. |
@@ -511,7 +519,7 @@ The questions Laya asks are in `config/laya_questions.json`.
 
 | Setting | Default | Description |
 |---|---|---|
-| `EMBEDDINGS` | `false` | `true` enables duplicate detection and "similar to your stars" (always on with `PREFILTER=embeddings`). Needs an image built with `WITH_EMBEDDINGS=1`. |
+| `EMBEDDINGS` | on if installed | Duplicate detection, duplicate detection and "similar to your stars" (always on with `PREFILTER=embeddings`). Needs an image built with `WITH_EMBEDDINGS=1`. |
 | `EMBEDDING_MODEL` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | Any [fastembed model](https://qdrant.github.io/fastembed/examples/Supported_Models/). The multilingual default matches stories across languages. |
 | `DEDUP_SIMILARITY` | `0.75` | Similarity (0–1) from which two articles count as the same story. Lower catches more, but may merge different stories on the same subject. |
 | `DEDUP_DAYS` | `14` | Also compare with the articles shown in the digests of the last N days, other feeds only (series in one feed resemble each other). `0` = only within the same digest. |
@@ -523,8 +531,8 @@ The questions Laya asks are in `config/laya_questions.json`.
 |---|---|---|
 | `SCORING_PROVIDER` | `anthropic` | Provider for scoring: `anthropic`, `openai`, `mistral`, `openrouter`, `gemini`, `ollama`, `custom`, or `none` (use the pre-filter score, requires `PREFILTER=laya` or `embeddings`). |
 | `SCORING_MODEL` | – | Model name for scoring, e.g. `mistral-small-latest`. |
-| `SUMMARY_PROVIDER` | `anthropic` | Provider for the excerpts (same choices, except `none`). |
-| `SUMMARY_MODEL` | – | Model name for the excerpts, e.g. `mistral-medium-latest`. |
+| `SUMMARY_PROVIDER` | same as scoring | Provider for the excerpts (same choices, except `none`). |
+| `SUMMARY_MODEL` | same as scoring | Model name for the excerpts, e.g. `mistral-medium-latest`. If neither `SUMMARY_PROVIDER` nor `SUMMARY_MODEL` is set, the scoring model writes the excerpts too. |
 | `SCORING_BATCH_SIZE` | `40` | Articles per scoring call. Use 10–15 for small local models. |
 | `EXAMPLES_IN_PROMPT` | `120` | How many lines of `config/examples.txt` are sent along. `0` keeps your reading history private. |
 | `SUMMARY_PROFILE` | `full` | What the excerpt model gets about you. `full`: interests, examples and starred titles. `lean`: only `interests.md` – fewer tokens and less personal data; scoring is unaffected. |
@@ -553,17 +561,14 @@ API keys and endpoints (only the ones for your provider are needed):
 
 | Setting | Default | Description |
 |---|---|---|
-| `ARTICLES` | – | Shortcut for `TOP_N` and `MIN_ITEMS`: `8-10` means at least 8, at most 10 articles per digest, random pick included; `10` means up to 10 every day. Wins over `TOP_N`/`MIN_ITEMS` when set. |
-| `TOP_N` | `10` | Maximum number of articles per digest. |
-| `MIN_SCORE` | `6` | Articles scoring at least this (0–10) always go in, up to `TOP_N`. |
-| `MIN_ITEMS` | `5` | Minimum per digest: if fewer reach `MIN_SCORE`, the next best are added and marked as topped up. `0` never tops up. |
+| `ARTICLES` | – | Articles per digest: `8-10` means at least 8, at most 10, random pick included; `10` means up to 10; `0-10` never tops up. Without it: up to 10, topped up to 5 regular ones. Replaces the old `TOP_N` and `MIN_ITEMS`, which still work while `ARTICLES` is not set (the log asks you to replace them). |
+| `MIN_SCORE` | `6` | Articles scoring at least this (0–10) always go in, up to the maximum of `ARTICLES`. |
 | `MAX_PER_TOPIC` | `3` | At most this many articles per topic at first; free seats go to other topics scoring up to one point below `MIN_SCORE`, and only then to more articles of the strong topics. The topic comes from the LLM while scoring (from the Laya topic list), else from Laya. `0` = off. |
 | `FLOOR_SCORE` | `3` | Never top up with articles scoring below this; the digest gets shorter instead. |
 | `GROUP_TOPICS` | `true` | Sort the digest into topic sections (one extra short call to the summary model). |
 | `EXPLORE_SLOTS` | `1` | Slots for a 🎲 random pick from just below the cut-off, against the filter bubble. `0` turns it off. |
-| `EXPLORE_MIN_REGULAR` | `4` | Only add the random pick once at least this many regular articles were selected. |
 
-At most 3 articles per source feed are taken, unless that's needed to reach `MIN_ITEMS`.
+At most 3 articles per source feed are taken, unless that's needed to reach the minimum of `ARTICLES`.
 
 ### Learning
 
@@ -577,9 +582,7 @@ At most 3 articles per source feed are taken, unless that's needed to reach `MIN
 | `PRIVACY` | `standard` | `strict` sends as little about you as possible: only `interests.md` (without its `local-only` part) goes to cloud providers – no examples (`EXAMPLES_IN_PROMPT=0`), no starred titles (`USE_MINIFLUX_STARRED=false`), lean excerpt prompts (`SUMMARY_PROFILE=lean`) – and clicks are stored with their date only. Stars and clicks still train the local model. Any of these set individually in `.env` wins. Scoring gets a bit less precise without examples. |
 | `LLM_AUDIT` | `on` | Log every LLM call to `data/llm_audit.jsonl`: provider, model, purpose, size, article titles and which parts of your profile went along. `full` also stores the complete prompts, `off` disables it. Read it with `privacy-report` or on the status page. |
 | `LLM_AUDIT_DAYS` | `30` | Delete audit entries older than this. |
-| `STAR_POLL_MINUTES` | `15` | Pick up new stars from the feed reader this often, in addition to each run, so they show up on the status page soon. `0` = only during runs. |
 | `READ_SIGNAL` | `false` | Count "read in the reader" (Miniflux, `FEED_MODE=items`) as a weak signal (0.3). Leave off if you mark entries as read to tidy up. |
-| `OPEN_PIXEL` | `off` | `log` adds an invisible image per article and logs when it's loaded – a measurement only, see `opens-report`. Needs the `/p/` location in nginx. |
 
 ### Output feed
 
@@ -632,13 +635,12 @@ don't touch.
 | `docker compose exec digest python -m app run` | create a digest now |
 | `docker compose exec digest python -m app learn` | show learned weights: from your signals and from the LLM's scores |
 | `docker compose exec digest python -m app privacy-report [days]` | what was sent to LLM providers in the last days (default 30): calls, characters, articles, and which parts of your profile |
-| `docker compose exec digest python -m app opens-report [days]` | evaluate the `OPEN_PIXEL` measurement: does your reader load the image only when you open an entry? |
 | `docker compose exec digest python -m app laya-report` | evaluate each Laya question against LLM scores, clicks and stars (hit rate, correlation, overlaps, disagreements) |
 | `docker compose exec digest python -m app laya-try MODEL [N]` | measure a Laya model (`auto`, `english`, `multilingual`) on your N most recently scored articles: speed, memory, agreement with Mistral |
 | `docker compose exec digest python -m app laya-questions` | write a Laya question catalogue from `interests.md` (never overwrites an existing one) |
 | `sh deploy/update.sh` | update safely: `git pull`, build the new image (with a fresh Python base image) while the old container keeps working, wait until no digest is running, then restart |
 
-`learn`, `privacy-report`, `opens-report` and `laya-report` are also on the status page under
+`learn`, `privacy-report`, `laya-report` and `profile-suggest` are also on the status page under
 **Berichte** – easier to read and copy on a phone than a long terminal output.
 
 **Status page:** `https://your.domain/<FEED_TOKEN>/status`, reachable via the secret path and, with

@@ -164,7 +164,7 @@ def test_help_page(web):
 
 
 # ---------------------------------------------------------------------- Interessenprofil
-from app import interests  # noqa: E402
+from app import interests
 
 PROFILE = "## Hohe Priorität\n- Energie: Speicher und Netze\n"
 
