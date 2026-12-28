@@ -376,6 +376,12 @@ header { position: relative; }
 #set-msg { font-size: 13px; color: var(--text-3); }
 #set-msg.err { color: var(--err); }
 #set-msg.ok { color: var(--ok); }
+.set-form details.adv { border-top: 1px solid var(--border); }
+.set-form details.adv > summary { padding: 14px 24px; cursor: pointer; color: var(--text-2); font-weight: 500; }
+.set-form details.adv[open] > summary { border-bottom: 1px solid var(--divide); }
+.set-row input[type=time] { width: 100%; padding: 6px 10px; font: inherit; color: var(--text); background: var(--card);
+  border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--input); }
+.set-row input[type=time].dirty { box-shadow: inset 0 0 0 2px var(--brand); }
 .set-log { margin: 0; padding: 0 24px 16px; list-style: none; font-size: 12px; color: var(--text-3); }
 .set-log li { padding: 3px 0; }
 .set-log code { font-size: 11px; }
@@ -553,8 +559,7 @@ header { position: relative; }
     <div class="card-head" id="einstellungen">
       <div>
         <h2 id="settings-h">Einstellungen</h2>
-        <p id="settings-note">Werte hier gelten vor der <code>.env</code> und wirken ab dem nächsten Lauf. Schlüssel,
-          Adressen, Anbieter und Datenschutz-Optionen bleiben bewusst in der <code>.env</code>.</p>
+        <p id="settings-note">Gelten vor der <code>.env</code>, ab dem nächsten Lauf. Im Zweifel einfach so lassen.</p>
       </div>
       <button type="button" class="btn" id="set-toggle" aria-expanded="false" aria-controls="set-body">Anzeigen</button>
     </div>
@@ -1294,69 +1299,113 @@ function openSettings(open = true) {
 $("set-toggle").addEventListener("click", () => openSettings($("set-body").hidden));
 $("set-link").addEventListener("click", (e) => { e.preventDefault(); openSettings(true); $("einstellungen").scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", "#einstellungen"); });
 const SRC_LABEL = (f) => f.override != null ? "aus der Status-Seite" : f.env != null ? "aus der .env" : "Standard";
-function settingInput(f) {
-  let inp;
-  const cur = f.override ?? f.env ?? "";
-  if (f.kind === "bool") {
-    inp = el("select");
-    [["", f.env != null ? `wie .env (${/^(1|true|yes|ja|on)$/i.test(f.env) ? "an" : "aus"})` : `Standard (${f.default})`],
-     ["true", "an"], ["false", "aus"]].forEach(([v, t]) => { const o = el("option", "", t); o.value = v; inp.append(o); });
-    inp.value = f.override ?? "";
-  } else if (f.kind === "choice") {
-    inp = el("select");
-    const o0 = el("option", "", f.env != null ? `wie .env (${f.env})` : `Standard (${f.default})`); o0.value = ""; inp.append(o0);
-    f.choices.forEach((c) => { const o = el("option", "", c); o.value = c; inp.append(o); });
-    inp.value = f.override ?? "";
-  } else {
-    inp = el("input");
-    inp.type = f.kind === "int" || f.kind === "float" ? "number" : "text";
-    if (f.min != null && inp.type === "number") { inp.min = f.min; inp.max = f.max; inp.step = f.kind === "float" ? "any" : "1"; }
-    if (f.kind === "float") inp.inputMode = "decimal";
-    if (f.kind === "time") { inp.placeholder = "HH:MM"; inp.inputMode = "numeric"; inp.pattern = "\\d{1,2}:\\d{2}"; }
-    if (f.kind === "range") inp.placeholder = "z. B. 8-10";
-    if (f.max_len) inp.maxLength = f.max_len;
-    inp.value = f.override ?? "";
-    inp.placeholder = (inp.placeholder ? inp.placeholder + " · " : "") + ENV_OR_DEFAULT(f);
-  }
-  inp.id = `set-${f.key}`;
-  inp.name = f.key;
-  inp.dataset.orig = inp.value;
-  inp.disabled = !settings.editable;
-  inp.addEventListener("input", settingsDirty);
-  inp.addEventListener("change", settingsDirty);
+const CUSTOM = "__eigen";
+let ctrls = {};  // Schlüssel -> { get(): Wert, set(v), orig, els: [Elemente] }
+function plainInput(f) {
+  const inp = el("input");
+  inp.type = f.kind === "int" || f.kind === "float" ? "number" : "text";
+  if (f.kind === "time") { inp.inputMode = "numeric"; inp.placeholder = "HH:MM"; inp.maxLength = 5; }
+  if (f.min != null && inp.type === "number") { inp.min = f.min; inp.max = f.max; inp.step = f.kind === "float" ? "any" : "1"; }
+  if (f.kind === "float") inp.inputMode = "decimal";
+  if (f.kind === "range") inp.placeholder = "z. B. 8-10";
+  if (f.max_len) inp.maxLength = f.max_len;
+  if (f.kind !== "time") inp.placeholder = (inp.placeholder ? inp.placeholder + " · " : "") + ENV_OR_DEFAULT(f);
   return inp;
+}
+function settingControl(f) {
+  const box = el("div", "ctl");
+  const envLabel = f.env != null ? "wie .env" : "Standard";
+  const shown = (v) => (f.presets.find((p) => p.value === v) || {}).label || v;
+  let c;
+  if (f.presets.length) {
+    // Auswahl mit Klartext, dazu „eigener Wert …“ für alles, was nicht in der Liste steht
+    const sel = el("select");
+    const o0 = el("option", "", `${envLabel}: ${shown(f.env ?? f.default)}`); o0.value = ""; sel.append(o0);
+    f.presets.forEach((p) => { const o = el("option", "", p.label); o.value = p.value; sel.append(o); });
+    const oc = el("option", "", "eigener Wert …"); oc.value = CUSTOM; sel.append(oc);
+    const inp = plainInput(f);
+    inp.hidden = true;
+    inp.style.marginTop = "6px";
+    inp.setAttribute("aria-label", `${f.label} – eigener Wert`);
+    const set = (v) => {
+      const known = v === "" || f.presets.some((p) => p.value === v);
+      sel.value = known ? v : CUSTOM;
+      inp.value = known ? "" : v;
+      inp.hidden = known;
+    };
+    sel.addEventListener("change", () => { inp.hidden = sel.value !== CUSTOM; if (!inp.hidden) inp.focus(); });
+    c = { get: () => (sel.value === CUSTOM ? inp.value.trim() : sel.value), set, els: [sel, inp], main: sel };
+    box.append(sel, inp);
+  } else if (f.kind === "bool" || f.kind === "choice") {
+    const sel = el("select");
+    const opts = f.kind === "bool" ? [["true", "an"], ["false", "aus"]] : f.choices.map((x) => [x, x]);
+    const envShown = f.env == null ? f.default : f.kind === "bool" ? (/^(1|true|yes|ja|on)$/i.test(f.env) ? "an" : "aus") : f.env;
+    [["", `${envLabel} (${envShown})`], ...opts].forEach(([v, t]) => { const o = el("option", "", t); o.value = v; sel.append(o); });
+    c = { get: () => sel.value, set: (v) => { sel.value = v; }, els: [sel], main: sel };
+    box.append(sel);
+  } else if (f.kind === "time") {
+    // Uhrzeit immer sichtbar: der gültige Wert steht im Feld; unverändert = kein eigener Wert
+    const inp = plainInput(f), eff = f.env ?? f.default;
+    c = { get: () => { const v = inp.value.trim(); return v === eff ? "" : v; },
+          set: (v) => { inp.value = v || eff; }, els: [inp], main: inp };
+    box.append(inp);
+  } else {
+    const inp = plainInput(f);
+    c = { get: () => inp.value.trim(), set: (v) => { inp.value = v; }, els: [inp], main: inp };
+    box.append(inp);
+  }
+  c.main.id = `set-${f.key}`;
+  c.set(f.override ?? "");
+  c.orig = c.get();
+  c.els.forEach((e) => {
+    e.disabled = !settings.editable;
+    e.addEventListener("input", settingsDirty);
+    e.addEventListener("change", settingsDirty);
+  });
+  ctrls[f.key] = c;
+  return box;
+}
+function settingRow(f) {
+  const row = el("div", "set-row");
+  const lab = el("label", "", f.label);
+  lab.htmlFor = `set-${f.key}`;
+  lab.title = f.key;
+  row.append(lab, settingControl(f));
+  if (f.help) row.append(el("p", "hint", f.help));
+  const src = el("p", "src" + (f.override != null ? " over" : ""));
+  src.append(el("span", "", (f.basic ? "" : `${f.key} · `) + SRC_LABEL(f)));
+  if (f.override != null && settings.editable) {
+    const reset = el("button", "", "zurücksetzen");
+    reset.type = "button";
+    reset.title = `Wieder den Wert aus der .env verwenden (${f.env ?? "Standard " + f.default})`;
+    reset.addEventListener("click", () => { ctrls[f.key].set(""); settingsDirty(); });
+    src.append(reset);
+  }
+  row.append(src);
+  return row;
 }
 function renderSettings() {
   const form = $("set-form");
   form.textContent = "";
+  ctrls = {};
+  const basic = settings.fields.filter((f) => f.basic), adv = settings.fields.filter((f) => !f.basic);
+  const fs = el("fieldset");
+  basic.forEach((f) => fs.append(settingRow(f)));
+  form.append(fs);
+  const det = el("details", "adv");
+  det.open = sessionStorageGet("advOpen") === "1";
+  const changed = adv.filter((f) => f.override != null).length;
+  det.append(el("summary", "", `Für Fortgeschrittene (${adv.length} weitere${changed ? `, ${changed} geändert` : ""})`));
+  det.addEventListener("toggle", () => sessionStorageSet("advOpen", det.open ? "1" : "0"));
   const groups = {};
-  settings.fields.forEach((f) => { (groups[f.group] ||= []).push(f); });
+  adv.forEach((f) => { (groups[f.group] ||= []).push(f); });
   Object.entries(groups).forEach(([g, fields]) => {
-    const fs = el("fieldset");
-    fs.append(el("legend", "", g));
-    fields.forEach((f) => {
-      const row = el("div", "set-row");
-      const lab = el("label", "", f.label);
-      lab.htmlFor = `set-${f.key}`;
-      lab.title = f.key;
-      const ctl = el("div", "ctl");
-      ctl.append(settingInput(f));
-      const src = el("p", "src" + (f.override != null ? " over" : ""));
-      src.append(el("span", "", `${f.key} · ${SRC_LABEL(f)}`));
-      if (f.override != null && settings.editable) {
-        const reset = el("button", "", "zurücksetzen");
-        reset.type = "button";
-        reset.title = `Wieder den Wert aus der .env verwenden (${f.env ?? "Standard " + f.default})`;
-        reset.addEventListener("click", () => { const i = $(`set-${f.key}`); i.value = ""; settingsDirty(); });
-        src.append(reset);
-      }
-      row.append(lab, ctl);
-      if (f.help) row.append(el("p", "hint", f.help));
-      row.append(src);
-      fs.append(row);
-    });
-    form.append(fs);
+    const g2 = el("fieldset");
+    g2.append(el("legend", "", g));
+    fields.forEach((f) => g2.append(settingRow(f)));
+    det.append(g2);
   });
+  form.append(det);
   const log = $("set-log");
   log.textContent = "";
   if (!settings.log.length) log.append(el("li", "", "Noch keine Änderungen über die Status-Seite."));
@@ -1372,17 +1421,18 @@ function renderSettings() {
   $("settings-card").hidden = false;
   settingsDirty();
 }
+function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch { return null; } }
+function sessionStorageSet(k, v) { try { sessionStorage.setItem(k, v); } catch { /* egal */ } }
 function settingsChanges() {
   const out = {};
-  $("set-form").querySelectorAll("input, select").forEach((i) => { if (i.value !== i.dataset.orig) out[i.name] = i.value.trim() || null; });
+  Object.entries(ctrls).forEach(([k, c]) => { if (c.get() !== c.orig) out[k] = c.get() || null; });
   return out;
 }
 function settingsDirty() {
   let n = 0;
-  $("set-form").querySelectorAll("input, select").forEach((i) => {
-    const d = i.value !== i.dataset.orig;
-    i.classList.toggle("dirty", d);
-    i.removeAttribute("aria-invalid");
+  Object.values(ctrls).forEach((c) => {
+    const d = c.get() !== c.orig;
+    c.els.forEach((e) => { e.classList.toggle("dirty", d); e.removeAttribute("aria-invalid"); });
     n += d;
   });
   $("set-save").disabled = !n;

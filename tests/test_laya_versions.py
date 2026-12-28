@@ -1,4 +1,4 @@
-"""Laya-Version und vega: ohne echtes Laya getestet – ein Platzhalter-Modul nimmt die Aufrufe entgegen."""
+"""Laya-Filter und laya-try: ohne echtes Laya getestet – ein Platzhalter-Modul nimmt die Aufrufe entgegen."""
 import json
 import sys
 import types
@@ -37,14 +37,7 @@ def fake_laya(monkeypatch):
     torch.set_num_threads = lambda n: None
     monkeypatch.setitem(sys.modules, "laya", laya)
     monkeypatch.setitem(sys.modules, "torch", torch)
-    version = {"laya": "0.5.3"}
-    import importlib.util
-    real_find_spec = importlib.util.find_spec
-    vegaml = {"installed": True}  # Bild mit WITH_VEGA=1
-    monkeypatch.setattr(importlib.util, "find_spec",
-                        lambda name, *a: (object() if vegaml["installed"] else None) if name == "vegaml"
-                        else real_find_spec(name, *a))
-    calls["vegaml"] = vegaml
+    version = {"laya": "0.4.11"}
     import importlib.metadata as md
     monkeypatch.setattr(md, "version", lambda name: version[name])
     return calls, version
@@ -57,47 +50,20 @@ def qfile(tmp_path):
     return p
 
 
-def test_classic_models_do_not_turn_on_vega(fake_laya, qfile):
+def test_router_gets_no_vega_parameter(fake_laya, qfile):
     from app.laya_filter import LayaFilter
     calls, _ = fake_laya
-    LayaFilter(qfile, model="auto")
-    LayaFilter(qfile, model="multilingual")
-    assert all(kw.get("vega") is False for kw in calls["router"])   # Laya 0.5: ausdrücklich aus
-    _, version = fake_laya
-    version["laya"] = "0.4.11"
-    LayaFilter(qfile, model="auto")
-    assert "vega" not in calls["router"][-1]                          # 0.4.11 kennt den Parameter nicht
-
-
-def test_vega_needs_laya_05(fake_laya, qfile):
-    from app.laya_filter import LayaFilter
-    calls, version = fake_laya
-    version["laya"] = "0.4.11"
-    with pytest.raises(SystemExit, match="0.5"):
-        LayaFilter(qfile, model="vega")
-
-
-def test_vega_needs_the_vegaml_package(fake_laya, qfile):
-    from app.laya_filter import LayaFilter
-    calls, _ = fake_laya
-    calls["vegaml"]["installed"] = False  # Standard-Image: WITH_VEGA=0
-    with pytest.raises(SystemExit, match="WITH_VEGA=1"):
-        LayaFilter(qfile, model="vega")
-    LayaFilter(qfile, model="auto")  # die bisherigen Modelle brauchen vegaml nicht
-    assert calls["router"][-1]["vega"] is False
-
-
-def test_vega_routes_every_request_to_vega(fake_laya, qfile, monkeypatch):
-    from app.laya_filter import LayaFilter
-    calls, _ = fake_laya
-    flt = LayaFilter(qfile, model="vega")
-    assert calls["router"][-1]["vega"] is True
-    monkeypatch.setenv("LAYA_VEGA_READER", "4b")
-    LayaFilter(qfile, model="vega")
-    assert calls["router"][-1]["vega"] == "4b"
+    flt = LayaFilter(qfile, model="auto")
+    assert calls["router"][-1] == {"device": None, "max_loaded": 1}  # 0.4.11 kennt "vega" nicht
     items = [{"feed": "B", "title": "Philosophie heute", "text": "Philosophie " * 20}]
     flt._run_laya(items)
-    assert calls["requests"][-1]["model"] == "vega" and items[0]["laya_features"]["topic_phil"] == 0.9
+    assert items[0]["laya_features"]["topic_phil"] == 0.9
+
+
+def test_laya_model_vega_falls_back_to_auto(env):
+    from app.config import Settings
+    env.setenv("LAYA_MODEL", "vega")
+    assert Settings.from_env().laya_model == "auto"
 
 
 def test_spearman_and_overlap():
@@ -125,9 +91,10 @@ def test_laya_try_end_to_end(fake_laya, settings, monkeypatch):
                     "feed_id": "1", "published_at": now.isoformat(), "content": "<p>" + (r["title"] + " ") * 30 + "</p>"}
 
     monkeypatch.setattr(T, "make_source", lambda s: Src())
-    out = T.run(s, "vega", 6)
-    assert "Laya 0.5.3, Modell vega, 6 Artikel" in out
+    out = T.run(s, "multilingual", 6)
+    assert "Laya 0.4.11, Modell multilingual, 6 Artikel" in out
     assert "Rangkorrelation +0.8" in out or "Rangkorrelation +0.9" in out
     assert "Von den 2 besten laut Mistral landen 2" in out
     assert "laya-try auto 6" in out
-    assert T.run(s, "turbo") .startswith("Unbekanntes Modell")
+    assert T.run(s, "turbo").startswith("Unbekanntes Modell")
+    assert T.run(s, "vega").startswith("Unbekanntes Modell")

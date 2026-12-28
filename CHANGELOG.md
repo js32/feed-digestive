@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Settings card: four everyday questions on top as plain-language choices – when (run time), how many articles,
+  how picky (`MIN_SCORE`: generous 5 / normal 6 / picky 7 / very picky 8) and how varied (`MAX_PER_TOPIC`) – each
+  with "eigener Wert …" for any other value. Everything else is folded under "Für Fortgeschrittene". The run time
+  field always shows the time in effect.
+- Removed Laya 0.5 and its "vega" reader, with `LAYA_VERSION`, `WITH_VEGA` and `LAYA_VEGA_READER`. The image pins
+  Laya 0.4.11. vega was tested on a real installation and dropped (about 200 s per article, nearly 5 GB of RAM,
+  poor agreement with Mistral), and the classic models needed more memory under 0.5. `LAYA_MODEL=vega` in an old
+  `.env` falls back to `auto` with a warning; the old lines can simply be deleted. Laya results already stored
+  stay valid (they depend on the question catalogue, not the Laya version).
 - Interest profile editor on the status page (cog menu → Interessenprofil). Saves `data/interests.md`, which takes
   precedence over the read-only `config/interests.md`; reset goes back to it. Last 30 versions are kept in
   `data/interests.history/` and can be loaded back; a save is refused if the profile changed meanwhile. Warns about

@@ -34,21 +34,29 @@ class Field:
     pattern: str | None = None
     max_len: int = 0
     default: str = ""         # Standardwert im Code, nur zur Anzeige
+    presets: tuple[tuple[str, str], ...] = ()  # (Wert, Beschriftung) – die Seite zeigt eine Auswahl statt eines Felds
+    basic: bool = False       # oben auf der Karte; alles andere steht unter „Für Fortgeschrittene“
 
 
 FIELDS: dict[str, Field] = {
-    # Zeitplan
-    "DIGEST_TIME": Field("Zeitplan", "Uhrzeit des täglichen Laufs", "HH:MM in der Zeitzone TZ. Wirkt sofort auf den "
-                         "nächsten geplanten Lauf.", "time", default="06:30"),
-    # Auswahl
-    "ARTICLES": Field("Auswahl", "Artikel pro Digest", "„8-10“ = mindestens 8, höchstens 10; „10“ = bis zu 10. "
-                      "Zufallsfund eingerechnet.", "range", lo=1, hi=50, default="10 (TOP_N)"),
-    "MIN_SCORE": Field("Auswahl", "Mindest-Score", "Ab diesem Score (0–10) kommt ein Artikel regulär in Frage.",
-                       "int", 0, 10, default="6"),
-    "FLOOR_SCORE": Field("Auswahl", "Untergrenze für Auffüller", "Reicht MIN_SCORE nicht für die Mindestzahl, wird bis "
-                         "zu diesem Score aufgefüllt.", "int", 0, 10, default="3"),
-    "MAX_PER_TOPIC": Field("Auswahl", "Höchstens je Thema", "Solange andere Themen mithalten.", "int", 1, 20,
-                           default="3"),
+    # Das Wichtigste: vier Alltagsfragen, als Auswahl
+    "DIGEST_TIME": Field("Das Wichtigste", "Wann kommt der Digest?", "Uhrzeit des täglichen Laufs. Wirkt sofort, "
+                         "ohne Neustart.", "time", default="06:30", basic=True),
+    "ARTICLES": Field("Das Wichtigste", "Wie viele Artikel?", "Pro Digest, Zufallsfund eingerechnet. Gibt es nicht "
+                      "genug gute, wird es auch mal weniger.", "range", lo=1, hi=50, default="10", basic=True,
+                      presets=(("3-5", "wenige (3–5)"), ("5-8", "mittel (5–8)"), ("8-10", "normal (8–10)"),
+                               ("12-15", "viele (12–15)"))),
+    "MIN_SCORE": Field("Das Wichtigste", "Wie wählerisch?", "Ab welcher Bewertung (0–10) ein Artikel in Frage kommt. "
+                       "Wählerischer = weniger, aber bessere.", "int", 0, 10, default="6", basic=True,
+                       presets=(("5", "großzügig (ab 5)"), ("6", "normal (ab 6)"), ("7", "wählerisch (ab 7)"),
+                                ("8", "sehr wählerisch (ab 8)"))),
+    "MAX_PER_TOPIC": Field("Das Wichtigste", "Wie abwechslungsreich?", "Höchstens so viele Artikel zum selben Thema, "
+                           "solange andere Themen mithalten.", "int", 1, 20, default="3", basic=True,
+                           presets=(("1", "sehr bunt (1 je Thema)"), ("2", "bunt (2 je Thema)"),
+                                    ("3", "normal (3 je Thema)"), ("5", "egal (5 je Thema)"))),
+    # Für Fortgeschrittene
+    "FLOOR_SCORE": Field("Auswahl", "Untergrenze für Auffüller", "Kommen nicht genug Artikel zusammen, wird bis zu "
+                         "dieser Bewertung aufgefüllt.", "int", 0, 10, default="3"),
     "EXPLORE_SLOTS": Field("Auswahl", "Zufallsfunde", "Plätze für einen zufälligen Artikel gegen die Filterblase.",
                            "int", 0, 3, default="1"),
     "GROUP_TOPICS": Field("Auswahl", "Nach Themen gruppieren", "Digest in Rubriken gliedern.", "bool",
@@ -185,7 +193,8 @@ def describe(data_dir: Path) -> dict:
     fields = []
     for key, f in FIELDS.items():
         env = (os.environ.get(key) or "").strip()
-        fields.append({"key": key, "group": f.group, "label": f.label, "help": f.help, "kind": f.kind,
+        fields.append({"key": key, "group": f.group, "basic": f.basic,
+                       "presets": [{"value": v, "label": lab} for v, lab in f.presets], "label": f.label, "help": f.help, "kind": f.kind,
                        "min": f.lo, "max": f.hi, "choices": list(f.choices), "max_len": f.max_len or None,
                        "env": env or None, "default": f.default, "override": saved.get(key)})
     return {"fields": fields, "log": history(data_dir, 20)}

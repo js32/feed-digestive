@@ -244,8 +244,15 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
   <section id="einstellungen">
     <a class="top" href="#">↑</a>
     <h2>Einstellungen</h2>
-    <p>Ein Teil der Einstellungen lässt sich direkt hier ändern – Uhrzeit, Zahl der Artikel, Score-Grenzen, Vorfilter-Mengen,
-      Lernen und die Form des Feeds. Jede Zeile zeigt den Namen in der <code>.env</code> und woher der aktuelle Wert kommt:
+    <p>Im Alltag brauchst du nur die vier Fragen oben auf der Karte:</p>
+    <dl>
+      <dt>Wann kommt der Digest?</dt><dd>Uhrzeit des täglichen Laufs.</dd>
+      <dt>Wie viele Artikel?</dt><dd>Wie viel du täglich lesen willst. Gibt es nicht genug gute, wird es auch mal weniger.</dd>
+      <dt>Wie wählerisch?</dt><dd>Ab welcher Bewertung ein Artikel in Frage kommt. Wählerischer = weniger, aber bessere.</dd>
+      <dt>Wie abwechslungsreich?</dt><dd>Wie viele Artikel höchstens zum selben Thema kommen.</dd>
+    </dl>
+    <p>„Eigener Wert …“ erlaubt jede andere Zahl. Alles Weitere steht eingeklappt unter <strong>Für Fortgeschrittene</strong> –
+      im Zweifel auf den Standardwerten lassen. Jede Zeile zeigt, woher der Wert kommt:
       <em>aus der Status-Seite</em>, <em>aus der .env</em> oder <em>Standard</em>.</p>
     <ul>
       <li>Die Karte ist eingeklappt; „Anzeigen“ oder das Zahnrad oben öffnet sie.</li>
@@ -317,8 +324,8 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
     <dl>
       <dt>… der Digest zu kurz ist?</dt><dd>Erst den Hinweis unter der Score-Verteilung lesen. Begrenzen die Plätze: mehr
         Artikel pro Digest oder höheres „Höchstens je Thema“. Liegen viele knapp unter der Grenze: Mindest-Score um eins senken.</dd>
-      <dt>… zu viel Mittelmaß drin ist?</dt><dd>Mindest-Score erhöhen, Untergrenze für Auffüller anheben, oder weniger Artikel pro Digest.</dd>
-      <dt>… immer dieselben Themen kommen?</dt><dd>„Höchstens je Thema“ senken, einen Zufallsfund mehr, oder die Halbwertszeit
+      <dt>… zu viel Mittelmaß drin ist?</dt><dd>„Wie wählerisch?“ eine Stufe strenger, „Wie viele Artikel?“ weniger, oder unter „Für Fortgeschrittene“ die Untergrenze für Auffüller anheben.</dd>
+      <dt>… immer dieselben Themen kommen?</dt><dd>„Wie abwechslungsreich?“ bunter stellen, einen Zufallsfund mehr, oder die Halbwertszeit
         verkürzen, damit alte Klicks schneller verblassen.</dd>
       <dt>… gute Artikel fehlen?</dt><dd>Sie mit „In den Digest“ aus <a href="#knapp">Knapp nicht drin</a> holen. Tauchen sie
         dort gar nicht auf, hat sie schon der Vorfilter aussortiert: „Ans LLM weitergeben“ erhöhen (mehr Daten an den Anbieter)

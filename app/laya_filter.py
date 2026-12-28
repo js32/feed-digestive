@@ -57,23 +57,9 @@ class LayaFilter:
             self.laya_version = version("laya")
         except Exception:  # noqa: BLE001
             self.laya_version = "?"
-        router_kwargs = {"device": device or os.environ.get("LAYA_DEVICE") or None, "max_loaded": 1}
-        if (self.model or "").lower() == "vega":
-            # Laya 0.5: ein kleines Sprachmodell (Standard Qwen3.5-0.8B) liest den Artikel statt der
-            # bisherigen Encoder – braucht deutlich mehr RAM und Zeit, siehe README
-            if not self.laya_version.startswith(("0.5", "0.6", "0.7", "0.8", "0.9", "1.")):
-                raise SystemExit(f"LAYA_MODEL=vega braucht Laya 0.5 oder neuer (installiert: {self.laya_version}). "
-                                 "Image mit LAYA_VERSION=0.5.3 und WITH_VEGA=1 bauen.")
-            import importlib.util
-            if importlib.util.find_spec("vegaml") is None:
-                raise SystemExit("LAYA_MODEL=vega braucht das Paket vegaml. Image mit WITH_VEGA=1 bauen.")
-            router_kwargs["vega"] = os.environ.get("LAYA_VEGA_READER") or True
-            self.model = "vega"
-        elif self.laya_version.startswith(("0.5", "0.6", "0.7", "0.8", "0.9", "1.")):
-            # Laya 0.5 schaltet den vega-Zweig von selbst ein, sobald vegaml installiert ist – für die
-            # bisherigen Modelle ausdrücklich aus, damit nie unbemerkt das große Lesemodell geladen wird
-            router_kwargs["vega"] = False
-        self.router = Router(**router_kwargs)
+        # Das Image legt Laya 0.4.11 fest. Laya 0.5 mit seinem Sprachmodell-Leser "vega" wurde getestet und
+        # verworfen: auf einer CPU viel langsamer, über 3 GB RAM, und die Rangfolge passte schlechter zu Mistral.
+        self.router = Router(device=device or os.environ.get("LAYA_DEVICE") or None, max_loaded=1)
         log.info("Laya %s, Modell %s", self.laya_version, self.model or "auto")
         self.questions = self._build_questions()
 

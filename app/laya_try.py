@@ -1,6 +1,6 @@
 """Laya-Modelle auf deinen eigenen Artikeln vergleichen, bevor du umstellst.
 
-  python -m app laya-try MODELL [ANZAHL]      z. B.  laya-try vega 20   oder   laya-try auto 20
+  python -m app laya-try MODELL [ANZAHL]      z. B.  laya-try multilingual 20   oder   laya-try auto 20
 
 Nimmt die zuletzt von Mistral bewerteten Artikel, holt ihren Text aus dem Reader und lässt das
 gewählte Laya-Modell sie neu einschätzen. Danach zeigt es:
@@ -10,7 +10,7 @@ gewählte Laya-Modell sie neu einschätzen. Danach zeigt es:
 Das ist die Frage, auf die es ankommt: Lässt die Vorauswahl durch, was Mistral gut findet?
 
 Ein Aufruf testet ein Modell. Für einen fairen Vergleich nacheinander mit denselben Artikeln
-aufrufen, etwa erst `auto`, dann `vega`. Nichts wird gespeichert, kein Lauf wird verändert.
+aufrufen, etwa erst `auto`, dann `multilingual`. Nichts wird gespeichert, kein Lauf wird verändert.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from .sources import make_source
 
 log = logging.getLogger(__name__)
 
-MODELS = ("auto", "english", "multilingual", "vega")
+MODELS = ("auto", "english", "multilingual")
 
 
 def ranks(values: list[float]) -> list[float]:
@@ -121,5 +121,5 @@ def run(s: Settings, model: str, n: int = 20) -> str:
     for it, v in sorted(zip(items, values), key=lambda p: -p[0]["mistral"]):
         lines.append(f"  {it['mistral']:>4.0f}  {v:>10.1f}  {it['title'][:70]}")
     lines += ["", "Zum Vergleich dasselbe mit einem anderen Modell aufrufen, z. B. "
-              f"`python -m app laya-try {'auto' if model == 'vega' else 'vega'} {n}`."]
+              f"`python -m app laya-try {'auto' if model != 'auto' else 'multilingual'} {n}`."]
     return "\n".join(lines)

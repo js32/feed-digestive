@@ -10,7 +10,7 @@
   python -m app laya-questions  Laya-Fragen aus interests.md erzeugen
   python -m app privacy-report [Tage]  was in den letzten Tagen an LLM-Anbieter ging
   python -m app profile-suggest  Vorschlag für interests.md aus deinen Klicks und Sternen
-  python -m app laya-try MODELL [N]  Laya-Modell (auto|english|multilingual|vega) auf N eigenen Artikeln messen
+  python -m app laya-try MODELL [N]  Laya-Modell (auto|english|multilingual) auf N eigenen Artikeln messen
 """
 from __future__ import annotations
 
