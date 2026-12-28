@@ -32,7 +32,7 @@ from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
-from . import audit, auth, feedback, notify, overrides, status
+from . import audit, auth, feedback, interests, notify, overrides, status
 from .config import Settings
 from .digest import run
 from .feed import write_feed
@@ -150,6 +150,8 @@ def _make_handler(s: Settings):
     cookie_path = f"{prefix}/"
     vote_re = re.compile(rf"^{re.escape(prefix)}/v/([A-Za-z0-9_-]{{1,64}})/(up|down)$")
     settings_path = status_path + "/settings"
+    interests_path = status_path + "/interests"
+    version_re = re.compile(rf"^{re.escape(interests_path)}/version/({interests.VERSION_RE.pattern[1:-1]})$")
     help_page = Path(__file__).with_name("help.html")
     pick_re = re.compile(rf"^{re.escape(status_path)}/pick/([A-Za-z0-9_-]{{1,64}})$")
     topic_re = re.compile(rf"^{re.escape(prefix)}/topic/([a-z0-9-]{{1,64}})\.xml$")
@@ -193,10 +195,20 @@ def _make_handler(s: Settings):
                 data = overrides.describe(s.data_dir)
                 data["editable"] = self._can_edit()
                 data["why_not"] = ("" if data["editable"] else "SETTINGS_UI=off in der .env" if s.status_password
-                                   else "Änderungen gehen nur mit Anmeldung (STATUS_PASSWORD in der .env)")
+                                   else "auf dem Server ist kein STATUS_PASSWORD gesetzt. Ändern geht nur mit Anmeldung: "
+                                   "STATUS_PASSWORD in die .env, dann docker compose up -d und anmelden")
                 if data["editable"]:
                     data["csrf"] = self._csrf()
                 return self._json(data)
+            if path == interests_path + ".json":
+                return self._json(self._interests_data())
+            m = version_re.match(path)
+            if m:
+                try:
+                    text = interests.version(s, m.group(1))
+                except interests.Invalid:
+                    return self._send(404, b"unbekannte Fassung", "text/plain; charset=utf-8", cache=False)
+                return self._send(200, text.encode(), "text/plain; charset=utf-8", cache=False)
             if path == status_path + "/health":
                 return self._json(status.health(s, force="force=1" in query))
             if path.startswith(status_path + "/report/") and self.command == "GET":
@@ -236,6 +248,8 @@ def _make_handler(s: Settings):
                 return self._pick(m.group(1))
             if path == settings_path:
                 return self._save_settings()
+            if path == interests_path:
+                return self._save_interests()
             if not s.status_password or path != status_path + "/login":
                 return self._send(404, b"not found", "text/plain")
             try:
@@ -290,29 +304,42 @@ def _make_handler(s: Settings):
                 return False
             return (self.headers.get("Sec-Fetch-Site") or "same-origin") in ("same-origin", "none")
 
-        def _save_settings(self):
+        def _write_request(self, max_body: int):
+            """Gemeinsame Prüfung für alles, was etwas ändert. (Fehlerantwort, None) oder (None, JSON-Körper).
+            Anmelde-Cookie (SameSite=Strict) + CSRF-Token im Kopf + gleiche Herkunft + JSON: Eine fremde Seite
+            kann weder das Token lesen noch ohne Vorab-Anfrage einen JSON-Körper mit eigenem Kopf schicken."""
             text = "text/plain; charset=utf-8"
             if not self._can_edit():
-                return self._send(403, b"Einstellungen sind hier nicht \xc3\xa4nderbar", text, cache=False)
+                return self._send(403, "Ändern geht hier nicht".encode(), text, cache=False), None
             if not self._signed_in():
-                return self._send(401, b"nicht angemeldet", text, cache=False)
+                return self._send(401, b"nicht angemeldet", text, cache=False), None
             if not self._same_origin():
-                return self._send(403, b"fremde Seite", text, cache=False)
+                return self._send(403, b"fremde Seite", text, cache=False), None
             if not hmac.compare_digest(self.headers.get("X-CSRF-Token") or "", self._csrf()):
-                return self._send(403, b"Sitzung abgelaufen \xe2\x80\x93 Seite neu laden", text, cache=False)
+                return self._send(403, "Sitzung abgelaufen – Seite neu laden".encode(), text, cache=False), None
             if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
-                return self._send(415, b"JSON erwartet", text, cache=False)
+                return self._send(415, b"JSON erwartet", text, cache=False), None
             try:
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 length = 0
-            if not 0 < length <= overrides.MAX_BODY:
-                return self._send(400, b"bad request", text, cache=False)
+            if not 0 < length <= max_body:
+                return self._send(413 if length > max_body else 400, "zu groß oder leer".encode(), text,
+                                  cache=False), None
             try:
                 body = json.loads(self.rfile.read(length))
-                changes = body.get("values") if isinstance(body, dict) else None
             except ValueError:
-                changes = None
+                body = None
+            if not isinstance(body, dict):
+                return self._send(400, b"bad request", text, cache=False), None
+            return None, body
+
+        def _save_settings(self):
+            text = "text/plain; charset=utf-8"
+            err, body = self._write_request(overrides.MAX_BODY)
+            if body is None:
+                return err
+            changes = body.get("values")
             before = overrides.load(s.data_dir)
             try:
                 overrides.apply(s.data_dir, changes)
@@ -326,6 +353,35 @@ def _make_handler(s: Settings):
             data = overrides.describe(s.data_dir)
             data.update(editable=True, csrf=self._csrf(), why_not="")
             return self._json(data)
+
+        def _interests_data(self) -> dict:
+            data = interests.describe(_current(s))
+            data["editable"] = self._can_edit()
+            if data["editable"]:
+                data["csrf"] = self._csrf()
+            return data
+
+        def _save_interests(self):
+            text = "text/plain; charset=utf-8"
+            err, body = self._write_request(interests.MAX_BYTES * 2 + 1024)  # JSON-Escapes machen Umlaute länger
+            if body is None:
+                return err
+            action = body.get("action")
+            try:
+                if action == "save":
+                    interests.save(s, body.get("text"), body.get("base"))
+                elif action == "reset":
+                    interests.reset(s, body.get("base"))
+                else:
+                    return self._send(400, b"unbekannte Aktion", text, cache=False)
+            except interests.Invalid as e:
+                return self._send(422, str(e).encode(), text, cache=False)
+            except interests.Conflict:
+                return self._send(409, "Das Profil wurde inzwischen anderswo geändert. Deine Fassung ist noch im "
+                                       "Feld – kopieren, neu laden, dann einfügen.".encode(), text, cache=False)
+            log.info("Interessenprofil auf der Status-Seite %s", "gespeichert" if action == "save"
+                     else "zurückgesetzt (gilt wieder config/interests.md)")
+            return self._json(self._interests_data())
 
         def _signed_in(self) -> bool:
             return not s.status_password or auth.valid_cookie(
@@ -510,7 +566,7 @@ def main() -> None:
             labels.update({f"penalty_{k}": "Malus " + v.get("label", k) for k, v in spec.get("penalties", {}).items()})
         if s.prefilter == "embeddings":
             from .embed_filter import parse_interests
-            imd = s.config_dir / "interests.md"
+            imd = s.interests_file
             topics, _ = parse_interests(imd.read_text(encoding="utf-8") if imd.exists() else "")
             labels = {f"topic_{k}": "Thema " + v["label"] for k, v in topics.items()}
             labels.update({"like": "Ähnlich zu deinen Favoriten", "dislike": "Ähnlich zu Abgelehntem"})

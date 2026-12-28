@@ -697,7 +697,15 @@ every value is checked for type and range, and unknown keys are rejected. Withou
 the card is read-only, because the secret path alone is in every reader that subscribes to the feed.
 `SETTINGS_UI=off` switches the feature off and ignores `data/settings.json`.
 
-**Help:** `…/status/help` (linked at the top of the page) explains every card, the terms and what to
+**Interest profile editor.** The **Interessenprofil** card (cog menu, top right) edits `interests.md` in the
+browser, with the same protection as the settings. Because `config/` is mounted read-only, the editor saves
+`data/interests.md`, which then takes precedence; "Auf config/ zurücksetzen" removes it and `config/interests.md`
+applies again. Every replaced version is kept in `data/interests.history/` (last 30) and can be loaded back.
+Saving is refused if the profile changed since the page loaded (second tab, shell), so nothing is overwritten
+silently. The editor warns if no topics are found or `local-only` markers don't match, and shows the latest
+profile suggestion next to it. With Laya, regenerate the question catalogue after adding topics.
+
+**Help:** `…/status/help` (in the cog menu) explains every card, the terms and what to
 change when the digest is too short, too mediocre or too one-sided.
 
 Click the status badge (or open `…/status#dienste`) to check each service: feed reader login, both

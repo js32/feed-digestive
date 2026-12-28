@@ -85,6 +85,7 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
       <li><a href="#scores">Score-Verteilung</a></li>
       <li><a href="#laeufe">Letzte Läufe</a></li>
       <li><a href="#datenschutz">Was den Server verlassen hat</a></li>
+      <li><a href="#profil">Interessenprofil</a></li>
       <li><a href="#einstellungen">Einstellungen</a></li>
       <li><a href="#berichte">Berichte</a></li>
       <li><a href="#logs">Logs</a></li>
@@ -105,7 +106,8 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
     <p>Das Abzeichen neben der Überschrift lässt sich antippen und klappt die <a href="#dienste">Dienste</a> auf.
       Die Zeile darunter zeigt nächsten Lauf, wann der Feed zuletzt geschrieben wurde, und die benutzten Modelle
       für Bewertung, Auszüge und Vorfilter.</p>
-    <p>Ganz oben führen zwei Links hierher und zu den <a href="#einstellungen">Einstellungen</a>.</p>
+    <p>Das <strong>Zahnrad</strong> rechts oben öffnet ein Menü: <a href="#einstellungen">Einstellungen</a>,
+      <a href="#profil">Interessenprofil</a> und diese Hilfe. Die beiden Karten sind sonst eingeklappt.</p>
   </section>
 
   <section id="dienste">
@@ -210,6 +212,35 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
       deiner Sterne. <span class="badge b-ok">nicht gesendet</span> ist das Ziel bei <code>PRIVACY=strict</code>.</p>
   </section>
 
+  <section id="profil">
+    <a class="top" href="#">↑</a>
+    <h2>Interessenprofil</h2>
+    <p>Dein <code>interests.md</code> zum Bearbeiten direkt auf der Seite – auch vom Handy. Es wird bei jedem Lauf neu
+      gelesen; eine Änderung gilt also ab dem nächsten Lauf.</p>
+    <ul>
+      <li><strong>Wo es liegt:</strong> <code>config/</code> ist im Container schreibgeschützt. Der Editor speichert deshalb
+        eine eigene Fassung in <code>data/interests.md</code>, die Vorrang hat. Die Zeile über dem Textfeld sagt, welche gerade gilt.</li>
+      <li><strong>Frühere Fassungen:</strong> Jede ersetzte Fassung wird aufgehoben (die letzten 30). Über die Auswahl lädst du
+        eine ins Feld; erst mit „Speichern“ gilt sie wieder.</li>
+      <li><strong>Auf config/ zurücksetzen</strong> verwirft die Fassung aus dem Editor (sie landet bei den früheren), dann gilt
+        wieder <code>config/interests.md</code>. Zweimal antippen.</li>
+      <li><strong>Profilvorschlag zeigen</strong> blendet den letzten Vorschlag aus dem Bericht „Profilvorschlag“ daneben ein.
+        Er gilt nie automatisch – Passendes kopierst du selbst hinüber.</li>
+      <li><strong>Gleichzeitige Änderung:</strong> Hat sich das Profil seit dem Laden geändert (zweiter Tab, Shell), wird nicht
+        still überschrieben. Dein Text bleibt im Feld; kopieren, Seite neu laden, einfügen.</li>
+    </ul>
+    <h3>Aufbau</h3>
+    <p>Stichpunkte unter <code>## Hohe Priorität</code> und <code>## Mittlere Priorität</code> sind deine Themen, eins pro
+      Zeile: <code>- Thema: was genau dich daran interessiert</code>. Was unter <code>## Niedrige Priorität / eher nicht</code>
+      steht, wird abgewertet. Hinweise über dem Feld warnen, wenn keine Themen erkannt werden.</p>
+    <h3>Datenschutz</h3>
+    <p>Das Profil geht bei jedem Lauf an das Bewertungs- und Auszugsmodell. Text zwischen
+      <code>&lt;!-- local-only --&gt;</code> und <code>&lt;!-- /local-only --&gt;</code> bekommen nur lokale Modelle. Fehlt
+      das Ende, warnt der Editor – sonst ginge der Rest doch an den Anbieter.</p>
+    <p class="tip"><strong>Mit Laya:</strong> Der Vorfilter liest nicht das Profil, sondern seinen Fragenkatalog. Bei neuen
+      Themen den Katalog neu erzeugen: <code>python -m app laya-questions</code>.</p>
+  </section>
+
   <section id="einstellungen">
     <a class="top" href="#">↑</a>
     <h2>Einstellungen</h2>
@@ -217,7 +248,7 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
       Lernen und die Form des Feeds. Jede Zeile zeigt den Namen in der <code>.env</code> und woher der aktuelle Wert kommt:
       <em>aus der Status-Seite</em>, <em>aus der .env</em> oder <em>Standard</em>.</p>
     <ul>
-      <li>Die Karte ist eingeklappt; „Anzeigen“ oder der Link „Einstellungen“ oben öffnet sie.</li>
+      <li>Die Karte ist eingeklappt; „Anzeigen“ oder das Zahnrad oben öffnet sie.</li>
       <li>Ein leeres Feld („wie .env“ oder „Standard“) heißt: der Wert aus der <code>.env</code> gilt, sonst der Standardwert.</li>
       <li>„zurücksetzen“ nimmt die Änderung der Seite zurück, die <code>.env</code> gilt wieder.</li>
       <li>Änderungen wirken ab dem nächsten Lauf. Die Uhrzeit verschiebt den geplanten Lauf sofort, ohne Neustart.</li>
@@ -233,6 +264,10 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
     <p>Ändern geht nur, wenn <code>STATUS_PASSWORD</code> gesetzt ist – ohne Anmeldung schützt die Seite nur der geheime
       Pfad, und der steht in jedem Reader, der den Feed abonniert. Mit <code>SETTINGS_UI=off</code> in der
       <code>.env</code> ist die Bearbeitung ganz abgeschaltet; die Seite ignoriert dann auch <code>data/settings.json</code>.</p>
+    <p class="tip"><strong>Passwortfenster des Browsers zählt nicht:</strong> Schützt nginx die Seite mit
+      <code>auth_basic</code> (grauer Dialog von Safari/Chrome), weiß die App davon nichts und bleibt bei „Nur Anzeige“.
+      Freigeschaltet wird erst mit <code>STATUS_PASSWORD</code> – dann zeigt die App ihre eigene Anmeldeseite, und die
+      <code>auth_basic</code>-Zeilen können raus.</p>
   </section>
 
   <section id="berichte">

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Interest profile editor on the status page (cog menu → Interessenprofil). Saves `data/interests.md`, which takes
+  precedence over the read-only `config/interests.md`; reset goes back to it. Last 30 versions are kept in
+  `data/interests.history/` and can be loaded back; a save is refused if the profile changed meanwhile. Warns about
+  missing topics and unmatched `local-only` markers, shows the latest profile suggestion. All code that reads the
+  profile now goes through `Settings.interests_file`.
+- Settings, profile and help are now behind a cog menu at the top right instead of text links.
+- The read-only note now says plainly that the server has no `STATUS_PASSWORD` (nginx's `auth_basic` does not count).
 - Settings on the status page: the new **Einstellungen** card changes a fixed list of settings (run time,
   articles per digest, score thresholds, pre-filter amounts, learning, output language, feed mode and title, …).
   Stored in `data/settings.json`, takes precedence over `.env` (never written), applies from the next run; a new

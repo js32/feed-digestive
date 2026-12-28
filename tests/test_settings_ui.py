@@ -161,3 +161,92 @@ def test_help_page(web):
     _login(c, s)
     r = c.get("/tok/status/help")
     assert r.status_code == 200 and "Die Status-Seite erklärt" in r.text
+
+
+# ---------------------------------------------------------------------- Interessenprofil
+from app import interests  # noqa: E402
+
+PROFILE = "## Hohe Priorität\n- Energie: Speicher und Netze\n"
+
+
+def _post_int(c, payload, token):
+    return c.post("/tok/status/interests", json=payload, headers={"X-CSRF-Token": token})
+
+
+def test_interests_editor_flow(web):
+    c, s = web
+    (s.config_dir / "interests.md").write_text("## Hohe Priorität\n- Alt: alt\n")
+    _login(c, s)
+    d = c.get("/tok/status/interests.json").json()
+    assert d["source"] == "config" and d["editable"]
+    r = _post_int(c, {"action": "save", "text": PROFILE, "base": d["base"]}, d["csrf"])
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["source"] == "editor" and d["text"] == PROFILE
+    assert s.interests_file == s.data_dir / "interests.md"
+    assert (s.config_dir / "interests.md").read_text().startswith("## Hohe Priorität\n- Alt")  # config unberührt
+    # alte Fassung liegt im Verlauf und lässt sich laden
+    assert len(d["versions"]) == 1
+    v = c.get(f"/tok/status/interests/version/{d['versions'][0]['name']}")
+    assert v.status_code == 200 and "- Alt: alt" in v.text
+    # zurücksetzen: config gilt wieder, Editor-Fassung im Verlauf
+    r = _post_int(c, {"action": "reset", "base": d["base"]}, d["csrf"])
+    assert r.json()["source"] == "config" and len(r.json()["versions"]) == 2
+
+
+def test_interests_conflict_and_validation(web):
+    c, s = web
+    _login(c, s)
+    d = c.get("/tok/status/interests.json").json()
+    assert d["source"] == "missing"
+    assert _post_int(c, {"action": "save", "text": PROFILE, "base": "stale"}, d["csrf"]).status_code == 409
+    assert _post_int(c, {"action": "save", "text": "  \n", "base": d["base"]}, d["csrf"]).status_code == 422
+    assert _post_int(c, {"action": "save", "text": "a\x00b", "base": d["base"]}, d["csrf"]).status_code == 422
+    assert _post_int(c, {"action": "delete", "base": d["base"]}, d["csrf"]).status_code == 400
+    big = "x" * (interests.MAX_BYTES + 1)
+    assert _post_int(c, {"action": "save", "text": big, "base": d["base"]}, d["csrf"]).status_code == 422
+    assert not (s.data_dir / "interests.md").exists()
+
+
+def test_interests_needs_csrf_and_login(web):
+    c, s = web
+    assert c.get("/tok/status/interests.json").status_code == 401
+    assert _post_int(c, {"action": "save", "text": PROFILE, "base": ""}, "x").status_code == 401
+    _login(c, s)
+    d = c.get("/tok/status/interests.json").json()
+    assert _post_int(c, {"action": "save", "text": PROFILE, "base": d["base"]}, "0" * 64).status_code == 403
+    assert not (s.data_dir / "interests.md").exists()
+
+
+def test_interests_version_path_is_safe(web):
+    c, s = web
+    _login(c, s)
+    (s.data_dir / "secret.md").write_text("geheim")
+    for bad in ("../secret.md", "..%2Fsecret.md", "20260101T000000Z.md/../../secret.md", "x.md"):
+        assert c.get(f"/tok/status/interests/version/{bad}").status_code == 404
+
+
+def test_interests_read_only_without_password(settings):
+    httpd = _serve(settings)
+    try:
+        with httpx.Client(base_url=f"http://127.0.0.1:{httpd.server_port}") as c:
+            d = c.get("/tok/status/interests.json").json()
+            assert d["editable"] is False and "csrf" not in d
+            assert c.post("/tok/status/interests", json={"action": "save", "text": PROFILE}).status_code == 403
+    finally:
+        httpd.shutdown()
+
+
+def test_check_notes():
+    assert interests.check(PROFILE) == []
+    assert any("Keine Themen" in n for n in interests.check("nur Text"))
+    assert any("local-only" in n for n in interests.check(PROFILE + "<!-- local-only -->privat"))
+    assert any("laya-questions" in n for n in interests.check(PROFILE, "laya"))
+
+
+def test_edited_profile_used_by_prompt(settings):
+    from app.digest import build_profile
+    (settings.config_dir / "interests.md").write_text("ALT")
+    (settings.data_dir / "interests.md").write_text("NEU <!-- local-only -->privat<!-- /local-only -->")
+    p = build_profile(settings, [], full=False)
+    assert "NEU" in p and "ALT" not in p and "privat" not in p

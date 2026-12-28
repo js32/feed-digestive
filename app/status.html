@@ -337,9 +337,20 @@ details.raw .tbl th, details.raw .tbl td { padding-left: 0; padding-right: 16px;
   .step-name { margin-top: 5px; }
 }
 
+/* ---------- Zahnrad-Menü ---------- */
+header { position: relative; }
+.head-actions { position: absolute; top: 0; right: 0; z-index: 5; }
+.icon-btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--card); color: var(--text-2); box-shadow: var(--shadow), inset 0 0 0 1px var(--input); }
+.icon-btn:hover, .icon-btn[aria-expanded="true"] { color: var(--brand); background: var(--brand-soft); }
+.icon-btn .icon { width: 20px; height: 20px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.menu { position: absolute; right: 0; top: 46px; min-width: 200px; padding: 6px; background: var(--card); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15), 0 0 0 1px var(--ring); }
+.menu a { display: block; padding: 9px 12px; border-radius: 6px; text-decoration: none; color: var(--text); font-size: 14px; }
+.menu a:hover, .menu a:focus-visible { background: var(--brand-soft); color: var(--brand); outline: none; }
+.title-row, .eyebrow { padding-right: 52px; }
 /* ---------- Einstellungen ---------- */
-.eyebrow a { color: var(--brand); text-decoration: none; }
-.eyebrow a:hover { text-decoration: underline; }
 #settings-card { margin-top: 24px; scroll-margin-top: 16px; }
 #settings-card .card-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 .set-form fieldset { border: 0; margin: 0; padding: 16px 24px; border-top: 1px solid var(--divide); }
@@ -372,6 +383,25 @@ details.raw .tbl th, details.raw .tbl td { padding-left: 0; padding-right: 16px;
   .set-row { grid-template-columns: minmax(0, 1fr); }
   .set-row .ctl, .set-row .src, .set-row .hint { grid-column: 1; grid-row: auto; }
 }
+
+/* ---------- Interessenprofil ---------- */
+#int-card { margin-top: 24px; }
+#int-card .card-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+#int-source { margin: 0 0 10px; font-size: 13px; color: var(--text-2); }
+#int-notes .callout { margin: 0 0 10px; background: var(--warn-bg); }
+#int-notes .callout svg { color: var(--warn); }
+#int-text { width: 100%; min-height: 360px; resize: vertical; padding: 12px 14px; font: 13px/1.55 var(--mono); color: var(--text);
+  background: var(--card); border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--input); tab-size: 2; }
+#int-text.dirty { box-shadow: inset 0 0 0 2px var(--brand); }
+#int-text[readonly] { background: var(--gray-bg); }
+.int-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--text-3); }
+.int-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.int-tools select { font: inherit; font-size: 13px; padding: 6px 10px; border: 0; border-radius: 8px; color: var(--text);
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--input); max-width: 100%; }
+.btn.danger { color: var(--err); }
+#int-sug { margin-top: 14px; }
+#int-sug pre { max-height: 360px; overflow: auto; white-space: pre-wrap; margin: 8px 0 0; padding: 12px 14px; border-radius: 8px;
+  background: var(--gray-bg); font: 12px/1.55 var(--mono); color: var(--text-2); }
 </style>
 </head>
 <body>
@@ -384,12 +414,23 @@ details.raw .tbl th, details.raw .tbl td { padding-left: 0; padding-right: 16px;
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
 </svg>
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">feed-digestive · <a id="help-link" href="#">Hilfe</a> · <a href="#einstellungen" id="set-link">Einstellungen</a></p>
+    <div class="head-actions">
+      <button type="button" class="icon-btn" id="cog" aria-haspopup="menu" aria-expanded="false" aria-controls="cog-menu" title="Einstellungen">
+        <svg class="icon"><use href="#i-cog"/></svg><span class="sr">Einstellungen</span>
+      </button>
+      <div class="menu" id="cog-menu" role="menu" hidden>
+        <a role="menuitem" href="#einstellungen" id="set-link">Einstellungen</a>
+        <a role="menuitem" href="#profil" id="int-link">Interessenprofil</a>
+        <a role="menuitem" href="#" id="help-link">Hilfe zur Seite</a>
+      </div>
+    </div>
+    <p class="eyebrow">feed-digestive</p>
     <div class="title-row">
       <h1 id="headline">Status wird geladen …</h1>
       <span id="badge"></span>
@@ -478,6 +519,35 @@ details.raw .tbl th, details.raw .tbl td { padding-left: 0; padding-right: 16px;
       </section>
     </div>
   </div>
+
+  <section class="card" id="int-card" aria-labelledby="int-h" hidden>
+    <div class="card-head" id="profil">
+      <div>
+        <h2 id="int-h">Interessenprofil</h2>
+        <p>Was du lesen willst – Grundlage für Bewertung, Auszüge und Themen. Wird bei jedem Lauf neu gelesen.</p>
+      </div>
+      <button type="button" class="btn" id="int-toggle" aria-expanded="false" aria-controls="int-body">Anzeigen</button>
+    </div>
+    <div class="card-body" id="int-body" hidden>
+      <p id="int-source"></p>
+      <div id="int-notes"></div>
+      <label for="int-text" class="sr-only" style="position:absolute;left:-9999px">Interessenprofil (Markdown)</label>
+      <textarea id="int-text" spellcheck="true" lang="de" autocapitalize="sentences"></textarea>
+      <div class="int-meta"><span id="int-privacy"></span><span id="int-size"></span></div>
+      <div class="int-tools" id="int-tools">
+        <button type="button" class="btn primary" id="int-save" disabled style="background:var(--brand);color:#fff;box-shadow:none">Speichern</button>
+        <button type="button" class="btn" id="int-undo" disabled>Verwerfen</button>
+        <select id="int-versions" aria-label="Frühere Fassung laden"></select>
+        <button type="button" class="btn" id="int-sug-btn" hidden>Profilvorschlag zeigen</button>
+        <button type="button" class="btn danger" id="int-reset" hidden>Auf config/ zurücksetzen</button>
+        <span id="int-msg" role="status" style="font-size:13px;color:var(--text-3)"></span>
+      </div>
+      <div id="int-sug" hidden>
+        <p class="report-note" id="int-sug-note"></p>
+        <pre id="int-sug-text"></pre>
+      </div>
+    </div>
+  </section>
 
   <section class="card" id="settings-card" aria-labelledby="settings-h" hidden>
     <div class="card-head" id="einstellungen">
@@ -1202,8 +1272,18 @@ document.querySelectorAll(".btn-group button").forEach((b) => b.addEventListener
 ["q", "lastonly", "hidewait"].forEach((id) => $(id).addEventListener("input", renderLog));
 $("follow").addEventListener("change", renderLog);
 
-// ---------- Einstellungen ----------
+// ---------- Zahnrad-Menü ----------
 $("help-link").href = `${base}/help`;
+function cogMenu(open) {
+  $("cog-menu").hidden = !open;
+  $("cog").setAttribute("aria-expanded", open);
+  if (open) $("cog-menu").querySelector("a").focus();
+}
+$("cog").addEventListener("click", (e) => { e.stopPropagation(); cogMenu($("cog-menu").hidden); });
+$("cog-menu").addEventListener("click", () => cogMenu(false));
+document.addEventListener("click", (e) => { if (!$("cog-menu").hidden && !e.target.closest(".head-actions")) cogMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("cog-menu").hidden) { cogMenu(false); $("cog").focus(); } });
+// ---------- Einstellungen ----------
 let settings = null;
 const ENV_OR_DEFAULT = (f) => f.env != null ? `wie .env: ${f.env}` : `Standard: ${f.default}`;
 function openSettings(open = true) {
@@ -1212,7 +1292,7 @@ function openSettings(open = true) {
   $("set-toggle").textContent = open ? "Einklappen" : "Anzeigen";
 }
 $("set-toggle").addEventListener("click", () => openSettings($("set-body").hidden));
-$("set-link").addEventListener("click", () => openSettings(true));
+$("set-link").addEventListener("click", (e) => { e.preventDefault(); openSettings(true); $("einstellungen").scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", "#einstellungen"); });
 const SRC_LABEL = (f) => f.override != null ? "aus der Status-Seite" : f.env != null ? "aus der .env" : "Standard";
 function settingInput(f) {
   let inp;
@@ -1347,9 +1427,131 @@ $("set-save").addEventListener("click", async () => {
   }
 });
 
+// ---------- Interessenprofil ----------
+let prof = null;
+function openProfile(open = true) {
+  $("int-body").hidden = !open;
+  $("int-toggle").setAttribute("aria-expanded", open);
+  $("int-toggle").textContent = open ? "Einklappen" : "Anzeigen";
+}
+$("int-toggle").addEventListener("click", () => openProfile($("int-body").hidden));
+$("int-link").addEventListener("click", (e) => { e.preventDefault(); openProfile(true); $("profil").scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", "#profil"); });
+function intMsg(t, cls = "") { const m = $("int-msg"); m.textContent = t; m.style.color = cls === "err" ? "var(--err)" : cls === "ok" ? "var(--ok)" : "var(--text-3)"; }
+function intDirty() {
+  const d = $("int-text").value !== prof.text;
+  $("int-text").classList.toggle("dirty", d);
+  $("int-save").disabled = !d || !prof.editable;
+  $("int-undo").disabled = !d;
+  const bytes = new TextEncoder().encode($("int-text").value).length;
+  $("int-size").textContent = `${(bytes / 1000).toFixed(1)} von ${prof.max_bytes / 1000} kB` + (d ? " · nicht gespeichert" : "");
+  return d;
+}
+function renderProfile(keepText = false) {
+  const src = { editor: `Gilt: deine Fassung aus diesem Editor (data/interests.md), gespeichert ${fmtWhen(prof.updated)}.`
+                + (prof.config_exists ? " config/interests.md wird solange nicht gelesen." : ""),
+                config: `Gilt: config/interests.md, Stand ${fmtWhen(prof.updated)}. Speichern legt eine eigene Fassung in data/ an, die dann Vorrang hat.`,
+                missing: "Noch kein Profil – ohne bewertet das Modell blind. Vorlage: config.example/interests.md." };
+  $("int-source").textContent = src[prof.source] + (prof.editable ? "" : " Nur Anzeige – " + (status && status.login ? "SETTINGS_UI=off in der .env." : "auf dem Server ist kein STATUS_PASSWORD gesetzt (siehe Einstellungen)."));
+  const notes = $("int-notes");
+  notes.textContent = "";
+  prof.notes.forEach((n) => {
+    const c = el("div", "callout");
+    c.innerHTML = '<svg class="icon"><use href="#i-info"/></svg>';
+    c.append(el("span", "", n));
+    notes.append(c);
+  });
+  if (!keepText) $("int-text").value = prof.text;
+  $("int-text").readOnly = !prof.editable;
+  const sc = status && status.models ? status.models.scoring : "";
+  $("int-privacy").textContent = "Geht an die LLMs" + (sc ? ` (${sc.split(":")[0]})` : "") + " – außer Text zwischen <!-- local-only --> und <!-- /local-only -->.";
+  const sel = $("int-versions");
+  sel.textContent = "";
+  const o0 = el("option", "", prof.versions.length ? `Frühere Fassung laden (${prof.versions.length}) …` : "Noch keine früheren Fassungen");
+  o0.value = ""; sel.append(o0);
+  prof.versions.forEach((v) => { const o = el("option", "", `${fmtWhen(v.t)} · ${(v.bytes / 1000).toFixed(1)} kB`); o.value = v.name; sel.append(o); });
+  sel.disabled = !prof.versions.length;
+  $("int-reset").hidden = !(prof.editable && prof.source === "editor" && prof.config_exists);
+  delete $("int-reset").dataset.armed;
+  $("int-reset").textContent = "Auf config/ zurücksetzen";
+  $("int-sug-btn").hidden = !prof.suggestion;
+  if (prof.suggestion) {
+    $("int-sug-note").textContent = `Vorschlag vom ${fmtWhen(prof.suggestion.t)} (Bericht „Profilvorschlag“). Gilt nicht automatisch – Passendes hier hinüberkopieren.`;
+    $("int-sug-text").textContent = prof.suggestion.text;
+  }
+  $("int-tools").querySelectorAll("#int-save, #int-undo").forEach((b) => { b.hidden = !prof.editable; });
+  $("int-card").hidden = false;
+  intDirty();
+}
+async function loadProfile() {
+  try {
+    prof = await getJSON("/interests.json");
+    renderProfile();
+    if (location.hash === "#profil") { openProfile(true); $("profil").scrollIntoView(); }
+  } catch { /* ältere Version oder kein Zugriff */ }
+}
+async function intPost(payload) {
+  const r = await fetch(`${base}/interests`, {
+    method: "POST", cache: "no-store", credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": prof.csrf },
+    body: JSON.stringify({ ...payload, base: prof.base }),
+  });
+  if (r.status === 401) { location.reload(); return null; }
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+$("int-text").addEventListener("input", () => { intDirty(); intMsg(""); });
+$("int-undo").addEventListener("click", () => { $("int-text").value = prof.text; intDirty(); intMsg(""); });
+$("int-save").addEventListener("click", async () => {
+  $("int-save").disabled = true;
+  intMsg("Wird gespeichert …");
+  try {
+    const data = await intPost({ action: "save", text: $("int-text").value });
+    if (!data) return;
+    prof = data;
+    renderProfile();
+    intMsg("Gespeichert – gilt ab dem nächsten Lauf.", "ok");
+  } catch (e) { intMsg(e.message, "err"); intDirty(); }
+});
+$("int-reset").addEventListener("click", async () => {
+  const b = $("int-reset");
+  if (b.dataset.armed !== "1") {
+    b.dataset.armed = "1";
+    b.textContent = "Wirklich? Noch einmal antippen";
+    return intMsg("Deine Fassung kommt in die früheren Fassungen; dann gilt wieder config/interests.md.");
+  }
+  try {
+    const data = await intPost({ action: "reset" });
+    if (!data) return;
+    prof = data;
+    renderProfile();
+    intMsg("Zurückgesetzt – es gilt wieder config/interests.md.", "ok");
+  } catch (e) { intMsg(e.message, "err"); }
+});
+$("int-versions").addEventListener("change", async (ev) => {
+  const name = ev.target.value;
+  if (!name) return;
+  try {
+    const r = await fetch(`${base}/interests/version/${encodeURIComponent(name)}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    $("int-text").value = await r.text();
+    intDirty();
+    intMsg("Frühere Fassung geladen – erst mit Speichern gilt sie.");
+  } catch (e) { intMsg(`Laden ging nicht: ${e.message}`, "err"); }
+  ev.target.value = "";
+});
+$("int-sug-btn").addEventListener("click", () => {
+  const box = $("int-sug");
+  box.hidden = !box.hidden;
+  $("int-sug-btn").textContent = box.hidden ? "Profilvorschlag zeigen" : "Profilvorschlag ausblenden";
+});
+window.addEventListener("beforeunload", (e) => {
+  if (prof && $("int-text").value !== prof.text) { e.preventDefault(); e.returnValue = ""; }
+});
+
 (async () => {
   await pollLogs();
   loadSettings();
+  loadProfile();
   await pollStatus();
   if (location.hash === "#dienste") $("headline").nextElementSibling.querySelector("button")?.click();
   setInterval(pollLogs, 3000);

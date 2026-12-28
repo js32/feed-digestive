@@ -170,6 +170,13 @@ class Settings:
     def feed_url(self) -> str:
         return self.public_url.rstrip("/") + self.feed_path
 
+    @property
+    def interests_file(self) -> Path:
+        """Das gültige Interessenprofil: die Fassung aus dem Editor der Status-Seite (data/), sonst config/.
+        config/ ist im Container schreibgeschützt eingebunden; der Editor schreibt deshalb nach data/."""
+        edited = self.data_dir / "interests.md"
+        return edited if edited.exists() else self.config_dir / "interests.md"
+
     def models_line(self) -> str:
         """Welche Modelle tatsächlich verwendet werden – fürs Log bei Start und Lauf."""
         scoring = ("Laya-Wert (kein LLM)" if self.scoring_provider == "none"

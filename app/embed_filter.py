@@ -96,7 +96,7 @@ class EmbedFilter:
         import numpy as np
         self.np = np
         self.s = s
-        interests = s.config_dir / "interests.md"
+        interests = s.interests_file
         text = interests.read_text(encoding="utf-8") if interests.exists() else ""
         topics, self.negatives = parse_interests(text)
         if not topics:  # Fallback: Themen aus dem Laya-Katalog, falls vorhanden
@@ -108,7 +108,7 @@ class EmbedFilter:
                           for k, v in spec.get("topics", {}).items()}
         if not topics:
             raise SystemExit("PREFILTER=embeddings braucht Themen: Stichpunkte unter „## Hohe Priorität“ / "
-                             "„## Mittlere Priorität“ in config/interests.md")
+                             "„## Mittlere Priorität“ im Interessenprofil (config/interests.md oder Editor der Status-Seite)")
         self.spec = {"topics": topics, "penalties": {"dislike": {"label": "Abneigung"}}}
         anchor_text = json.dumps([s.embedding_model, [t["question"] for t in topics.values()], self.negatives],
                                  ensure_ascii=False)

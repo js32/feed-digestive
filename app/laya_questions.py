@@ -64,7 +64,7 @@ Between 5 and 14 topics."""
 
 
 def generate(s: Settings) -> dict:
-    path = s.config_dir / "interests.md"
+    path = s.interests_file
     if not path.exists():
         raise SystemExit(f"{path} fehlt – zuerst deine Interessen dort beschreiben (Vorlage: config.example/)")
     llm = LLM(s.summary_provider, s.summary_model)

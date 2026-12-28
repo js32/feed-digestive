@@ -91,7 +91,7 @@ def suggest(s: Settings) -> str:
     if s.privacy == "strict" and not llm.is_local:
         return ("Mit PRIVACY=strict gehen keine Titel deiner Klicks und Sterne an einen Anbieter. "
                 "Der Profilvorschlag läuft dann nur mit einem lokalen Auszugsmodell (z. B. Ollama).")
-    path = s.config_dir / "interests.md"
+    path = s.interests_file
     profile = path.read_text(encoding="utf-8") if path.exists() else ""
     if not llm.is_local:
         profile = LOCAL_ONLY_RE.sub("", profile).strip()
@@ -108,7 +108,7 @@ def suggest(s: Settings) -> str:
         return "Das Modell hat leer geantwortet – bitte noch einmal versuchen."
     head = (f"Profilvorschlag vom {datetime.now().strftime('%d.%m.%Y')} – aus {len(liked)} Artikeln mit Klick/Stern "
             f"und {len(ignored)} liegen gelassenen. Nichts davon gilt automatisch: Was du übernehmen willst, "
-            f"trägst du selbst in config/interests.md ein.\n")
+            f"trägst du selbst ins Interessenprofil ein (Status-Seite → Interessenprofil oder config/interests.md).\n")
     out = head + "\n" + text
     try:
         (s.data_dir / "interests.suggested.md").write_text(out + "\n", encoding="utf-8")

@@ -59,7 +59,7 @@ def build_profile(s: Settings, starred: list[str], full: bool = True, local: boo
     Was in interests.md zwischen <!-- local-only --> und <!-- /local-only --> steht, bekommen
     nur lokale Modelle (Ollama), nie ein Cloud-Anbieter."""
     parts = []
-    interests = s.config_dir / "interests.md"
+    interests = s.interests_file
     if interests.exists():
         text = interests.read_text(encoding="utf-8")
         parts.append(text if local else LOCAL_ONLY_RE.sub("", text).strip())
@@ -628,7 +628,7 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
             topics = list(topic_features.values())
         else:
             from .embed_filter import parse_interests
-            imd = s.config_dir / "interests.md"
+            imd = s.interests_file
             topics = [t["label"] for t in parse_interests(
                 imd.read_text(encoding="utf-8") if imd.exists() else "")[0].values()] or None
 
