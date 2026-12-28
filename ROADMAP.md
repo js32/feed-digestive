@@ -63,11 +63,11 @@ Laya's speed and memory use the open issue:
       articles
 - [ ] Decide after `laya-try` on the server: stay with the classic encoders, or switch to vega if it clearly wins
       and fits in RAM
-- [ ] **Laya via ONNX Runtime** (`LAYA_BACKEND=onnx`, same fp32 weights, identical answers, ~1.45× faster on CPU
-      per Laya's authors) – implemented on branch `onnx`; the export failed on a full disk and has not been
-      tested on a real checkpoint yet. Next step: export with enough free disk space, compare answers, merge
-- [ ] int4 weight-only variant as an option, checked against your own data with `laya-export --check`
-      (int8 dropped: Laya's authors measured a real accuracy loss)
+- [x] ~~**Laya via ONNX Runtime**~~ – tried and dropped (Dec 2026). On a 2-core CPU with a base-size checkpoint
+      (164 M parameters, 13 questions, 480-word articles) ONNX Runtime needed 5.9 GB peak instead of 2.3 GB for
+      PyTorch and took 28.9 s per article instead of 9.3 s; without its memory arena 3.4 GB and 33 s. Saving a
+      pre-optimised graph changed nothing. On the real server the export worked, the comparison was killed for
+      lack of memory. Code stays on branch `onnx-053`, unmerged
 - [x] Laya learns its weights from the LLM scores, plus control sample and seats per topic
 - [x] `laya-questions`: starter catalogue generated from `interests.md`
 - [ ] Re-score articles with feedback after a catalogue change (fetch them again from the reader), so learning from clicks doesn't restart
