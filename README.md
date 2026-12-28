@@ -612,6 +612,7 @@ At most 3 articles per source feed are taken, unless that's needed to reach `MIN
 | `BARK_ICON` | project logo | Image shown with Bark messages: address of a PNG/JPG, `off` for Bark's own logo. Defaults to the project logo from the public GitHub repo – your iPhone loads it from there. |
 | `NOTIFY_DETAILS` | `false` | Put section names and article titles into the message. Off by default: the push service sees the message, so only the number of articles is sent. (`NTFY_DETAILS` still works as the old name.) |
 | `PUBLIC_URL` | `http://localhost:8080` | Public base URL as your reader sees it, e.g. `https://digest.example.org`. Used for feed and click links. |
+| `SETTINGS_UI` | `on` | Let the status page change a fixed list of settings (needs `STATUS_PASSWORD`, see [Operation](#operation)). `off` = read-only and `data/settings.json` is ignored. |
 | `STATUS_PASSWORD` | – | Password for the status page. The page shows a login form and keeps the device signed in for six months (signed cookie, nothing stored on the server); a new password signs every device out. Eight wrong attempts lock the login for ten minutes. Empty = only the secret path protects the page. |
 | `FEED_TOKEN` | – | Secret path segment: the feed lives at `PUBLIC_URL/FEED_TOKEN/feed.xml`. Generate with `openssl rand -hex 16`. |
 
@@ -679,6 +680,25 @@ don't touch.
 - the last runs with duration and result
 - what left the server in the last 7 days (see `LLM_AUDIT`)
 - the live log with filters and search
+
+**Settings on the status page.** With `STATUS_PASSWORD` set, the **Einstellungen** card changes a fixed
+list of harmless settings: run time, articles per digest, score thresholds, per-topic limit, random picks,
+which articles are considered, pre-filter amounts, learning, output language, feed mode and title,
+retention. Values are stored in `data/settings.json` and take precedence over `.env`, which is never
+written. They apply from the next run; a new run time moves the scheduled run at once. Each row shows
+where the current value comes from, "zurücksetzen" goes back to `.env`, and every change is logged
+(`data/settings_log.jsonl`).
+
+Deliberately not editable: keys, tokens and passwords; all addresses and providers (whoever can point
+`CUSTOM_BASE_URL` at their own server receives your keys and articles on the next run, without ever
+seeing a key); privacy options (`PRIVACY`, `PREFILTER`, `EXAMPLES_IN_PROMPT`, `NOTIFY_DETAILS`, …); and
+container limits. Saving needs the login cookie, a CSRF token, a JSON body and a same-origin request;
+every value is checked for type and range, and unknown keys are rejected. Without `STATUS_PASSWORD`
+the card is read-only, because the secret path alone is in every reader that subscribes to the feed.
+`SETTINGS_UI=off` switches the feature off and ignores `data/settings.json`.
+
+**Help:** `…/status/help` (linked at the top of the page) explains every card, the terms and what to
+change when the digest is too short, too mediocre or too one-sided.
 
 Click the status badge (or open `…/status#dienste`) to check each service: feed reader login, both
 LLM providers (via their model list, which costs no tokens; skipped while a run is active), the

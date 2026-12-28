@@ -336,6 +336,42 @@ details.raw .tbl th, details.raw .tbl td { padding-left: 0; padding-right: 16px;
   .steps li:not(:last-child)::before { top: 36px; bottom: 4px; left: 15px; right: auto; width: 2px; height: auto; }
   .step-name { margin-top: 5px; }
 }
+
+/* ---------- Einstellungen ---------- */
+.eyebrow a { color: var(--brand); text-decoration: none; }
+.eyebrow a:hover { text-decoration: underline; }
+#settings-card { margin-top: 24px; scroll-margin-top: 16px; }
+#settings-card .card-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.set-form fieldset { border: 0; margin: 0; padding: 16px 24px; border-top: 1px solid var(--divide); }
+.set-form fieldset:first-of-type { border-top: 0; }
+.set-form legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 4px 24px; align-items: center; padding: 10px 0; }
+.set-row + .set-row { border-top: 1px dashed var(--divide); }
+.set-row label { font-weight: 500; }
+.set-row .hint { grid-column: 1; margin: 0; font-size: 12px; color: var(--text-3); }
+.set-row .src { grid-column: 2; margin: 0; font-size: 12px; color: var(--text-3); display: flex; gap: 8px; justify-content: space-between; }
+.set-row .src.over { color: var(--brand); }
+.set-row .src button { font: inherit; border: 0; background: none; color: var(--text-3); text-decoration: underline; cursor: pointer; padding: 0; }
+.set-row .ctl { grid-row: 1; grid-column: 2; }
+.set-row input[type=text], .set-row input[type=number], .set-row select {
+  width: 100%; padding: 6px 10px; font: inherit; color: var(--text); background: var(--card);
+  border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--input); }
+.set-row input.dirty, .set-row select.dirty { box-shadow: inset 0 0 0 2px var(--brand); }
+.set-row input[aria-invalid=true] { box-shadow: inset 0 0 0 2px var(--err); }
+.set-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px 24px;
+  background: var(--card); border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; }
+.set-bar .btn.primary { background: var(--brand); color: #fff; box-shadow: none; }
+.set-bar .btn.primary[disabled] { opacity: 0.5; cursor: default; }
+#set-msg { font-size: 13px; color: var(--text-3); }
+#set-msg.err { color: var(--err); }
+#set-msg.ok { color: var(--ok); }
+.set-log { margin: 0; padding: 0 24px 16px; list-style: none; font-size: 12px; color: var(--text-3); }
+.set-log li { padding: 3px 0; }
+.set-log code { font-size: 11px; }
+@media (max-width: 640px) {
+  .set-row { grid-template-columns: minmax(0, 1fr); }
+  .set-row .ctl, .set-row .src, .set-row .hint { grid-column: 1; grid-row: auto; }
+}
 </style>
 </head>
 <body>
@@ -353,7 +389,7 @@ details.raw .tbl th, details.raw .tbl td { padding-left: 0; padding-right: 16px;
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">feed-digestive</p>
+    <p class="eyebrow">feed-digestive · <a id="help-link" href="#">Hilfe</a> · <a href="#einstellungen" id="set-link">Einstellungen</a></p>
     <div class="title-row">
       <h1 id="headline">Status wird geladen …</h1>
       <span id="badge"></span>
@@ -442,6 +478,27 @@ details.raw .tbl th, details.raw .tbl td { padding-left: 0; padding-right: 16px;
       </section>
     </div>
   </div>
+
+  <section class="card" id="settings-card" aria-labelledby="settings-h" hidden>
+    <div class="card-head" id="einstellungen">
+      <div>
+        <h2 id="settings-h">Einstellungen</h2>
+        <p id="settings-note">Werte hier gelten vor der <code>.env</code> und wirken ab dem nächsten Lauf. Schlüssel,
+          Adressen, Anbieter und Datenschutz-Optionen bleiben bewusst in der <code>.env</code>.</p>
+      </div>
+      <button type="button" class="btn" id="set-toggle" aria-expanded="false" aria-controls="set-body">Anzeigen</button>
+    </div>
+    <div id="set-body" hidden>
+    <form class="set-form" id="set-form" novalidate></form>
+    <div class="set-bar" id="set-bar">
+      <button type="button" class="btn primary" id="set-save" disabled>Speichern</button>
+      <button type="button" class="btn" id="set-undo" disabled>Verwerfen</button>
+      <span id="set-msg" role="status"></span>
+    </div>
+    <details class="raw" style="margin: 0; padding: 12px 24px"><summary>Letzte Änderungen</summary>
+      <ul class="set-log" id="set-log" style="padding: 8px 0 0"></ul></details>
+    </div>
+  </section>
 
   <section class="card" id="reports" aria-labelledby="reports-h">
     <div class="card-head">
@@ -1145,8 +1202,154 @@ document.querySelectorAll(".btn-group button").forEach((b) => b.addEventListener
 ["q", "lastonly", "hidewait"].forEach((id) => $(id).addEventListener("input", renderLog));
 $("follow").addEventListener("change", renderLog);
 
+// ---------- Einstellungen ----------
+$("help-link").href = `${base}/help`;
+let settings = null;
+const ENV_OR_DEFAULT = (f) => f.env != null ? `wie .env: ${f.env}` : `Standard: ${f.default}`;
+function openSettings(open = true) {
+  $("set-body").hidden = !open;
+  $("set-toggle").setAttribute("aria-expanded", open);
+  $("set-toggle").textContent = open ? "Einklappen" : "Anzeigen";
+}
+$("set-toggle").addEventListener("click", () => openSettings($("set-body").hidden));
+$("set-link").addEventListener("click", () => openSettings(true));
+const SRC_LABEL = (f) => f.override != null ? "aus der Status-Seite" : f.env != null ? "aus der .env" : "Standard";
+function settingInput(f) {
+  let inp;
+  const cur = f.override ?? f.env ?? "";
+  if (f.kind === "bool") {
+    inp = el("select");
+    [["", f.env != null ? `wie .env (${/^(1|true|yes|ja|on)$/i.test(f.env) ? "an" : "aus"})` : `Standard (${f.default})`],
+     ["true", "an"], ["false", "aus"]].forEach(([v, t]) => { const o = el("option", "", t); o.value = v; inp.append(o); });
+    inp.value = f.override ?? "";
+  } else if (f.kind === "choice") {
+    inp = el("select");
+    const o0 = el("option", "", f.env != null ? `wie .env (${f.env})` : `Standard (${f.default})`); o0.value = ""; inp.append(o0);
+    f.choices.forEach((c) => { const o = el("option", "", c); o.value = c; inp.append(o); });
+    inp.value = f.override ?? "";
+  } else {
+    inp = el("input");
+    inp.type = f.kind === "int" || f.kind === "float" ? "number" : "text";
+    if (f.min != null && inp.type === "number") { inp.min = f.min; inp.max = f.max; inp.step = f.kind === "float" ? "any" : "1"; }
+    if (f.kind === "float") inp.inputMode = "decimal";
+    if (f.kind === "time") { inp.placeholder = "HH:MM"; inp.inputMode = "numeric"; inp.pattern = "\\d{1,2}:\\d{2}"; }
+    if (f.kind === "range") inp.placeholder = "z. B. 8-10";
+    if (f.max_len) inp.maxLength = f.max_len;
+    inp.value = f.override ?? "";
+    inp.placeholder = (inp.placeholder ? inp.placeholder + " · " : "") + ENV_OR_DEFAULT(f);
+  }
+  inp.id = `set-${f.key}`;
+  inp.name = f.key;
+  inp.dataset.orig = inp.value;
+  inp.disabled = !settings.editable;
+  inp.addEventListener("input", settingsDirty);
+  inp.addEventListener("change", settingsDirty);
+  return inp;
+}
+function renderSettings() {
+  const form = $("set-form");
+  form.textContent = "";
+  const groups = {};
+  settings.fields.forEach((f) => { (groups[f.group] ||= []).push(f); });
+  Object.entries(groups).forEach(([g, fields]) => {
+    const fs = el("fieldset");
+    fs.append(el("legend", "", g));
+    fields.forEach((f) => {
+      const row = el("div", "set-row");
+      const lab = el("label", "", f.label);
+      lab.htmlFor = `set-${f.key}`;
+      lab.title = f.key;
+      const ctl = el("div", "ctl");
+      ctl.append(settingInput(f));
+      const src = el("p", "src" + (f.override != null ? " over" : ""));
+      src.append(el("span", "", `${f.key} · ${SRC_LABEL(f)}`));
+      if (f.override != null && settings.editable) {
+        const reset = el("button", "", "zurücksetzen");
+        reset.type = "button";
+        reset.title = `Wieder den Wert aus der .env verwenden (${f.env ?? "Standard " + f.default})`;
+        reset.addEventListener("click", () => { const i = $(`set-${f.key}`); i.value = ""; settingsDirty(); });
+        src.append(reset);
+      }
+      row.append(lab, ctl);
+      if (f.help) row.append(el("p", "hint", f.help));
+      row.append(src);
+      fs.append(row);
+    });
+    form.append(fs);
+  });
+  const log = $("set-log");
+  log.textContent = "";
+  if (!settings.log.length) log.append(el("li", "", "Noch keine Änderungen über die Status-Seite."));
+  settings.log.forEach((e) => {
+    const li = el("li");
+    li.append(`${fmtWhen(e.t)}: `, el("code", "", e.key), ` ${e.old ?? "(.env)"} → ${e.new ?? "(.env)"}`);
+    log.append(li);
+  });
+  $("set-bar").hidden = !settings.editable;
+  if (!settings.editable) {
+    $("settings-note").textContent = `Nur Anzeige – ${settings.why_not}.`;
+  }
+  $("settings-card").hidden = false;
+  settingsDirty();
+}
+function settingsChanges() {
+  const out = {};
+  $("set-form").querySelectorAll("input, select").forEach((i) => { if (i.value !== i.dataset.orig) out[i.name] = i.value.trim() || null; });
+  return out;
+}
+function settingsDirty() {
+  let n = 0;
+  $("set-form").querySelectorAll("input, select").forEach((i) => {
+    const d = i.value !== i.dataset.orig;
+    i.classList.toggle("dirty", d);
+    i.removeAttribute("aria-invalid");
+    n += d;
+  });
+  $("set-save").disabled = !n;
+  $("set-undo").disabled = !n;
+  if (n) setMsg(`${n} ${n === 1 ? "Änderung" : "Änderungen"} noch nicht gespeichert`);
+}
+function setMsg(text, cls = "") { $("set-msg").textContent = text; $("set-msg").className = cls; }
+async function loadSettings() {
+  try {
+    settings = await getJSON("/settings.json");
+    renderSettings();
+    if (location.hash === "#einstellungen") { openSettings(true); $("einstellungen").scrollIntoView(); }
+    setMsg("");
+  } catch { /* ältere Version oder kein Zugriff: Karte bleibt verborgen */ }
+}
+$("set-undo").addEventListener("click", () => { renderSettings(); setMsg(""); });
+$("set-save").addEventListener("click", async () => {
+  const values = settingsChanges();
+  $("set-save").disabled = true;
+  setMsg("Wird gespeichert …");
+  try {
+    const r = await fetch(`${base}/settings`, {
+      method: "POST", cache: "no-store", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": settings.csrf },
+      body: JSON.stringify({ values }),
+    });
+    if (r.status === 401) return location.reload();
+    if (!r.ok) {
+      const msg = await r.text();
+      const bad = Object.keys(values).find((k) => msg.includes(settings.fields.find((f) => f.key === k)?.label));
+      if (bad) $(`set-${bad}`).setAttribute("aria-invalid", "true");
+      $("set-save").disabled = false;
+      return setMsg(msg, "err");
+    }
+    settings = await r.json();
+    renderSettings();
+    setMsg("Gespeichert – gilt ab dem nächsten Lauf.", "ok");
+    pollStatus();  // nächster Lauf, Score-Grenzen
+  } catch (e) {
+    $("set-save").disabled = false;
+    setMsg(`Nicht gespeichert: ${e.message}`, "err");
+  }
+});
+
 (async () => {
   await pollLogs();
+  loadSettings();
   await pollStatus();
   if (location.hash === "#dienste") $("headline").nextElementSibling.querySelector("button")?.click();
   setInterval(pollLogs, 3000);

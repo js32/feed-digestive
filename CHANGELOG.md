@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Settings on the status page: the new **Einstellungen** card changes a fixed list of settings (run time,
+  articles per digest, score thresholds, pre-filter amounts, learning, output language, feed mode and title, …).
+  Stored in `data/settings.json`, takes precedence over `.env` (never written), applies from the next run; a new
+  run time moves the scheduled run without a restart. Keys, addresses, providers, privacy options and container
+  limits stay in `.env` only. Needs `STATUS_PASSWORD`; saving also needs a CSRF token and a same-origin JSON
+  request. Changes are logged in `data/settings_log.jsonl`. `SETTINGS_UI=off` turns it off. If a value no longer
+  fits the `.env`, the run ignores the page's values and says so in the log.
+- Help page `…/status/help`, linked at the top of the status page: every card explained, terms, and what to
+  change when the digest is too short, too mediocre or too one-sided.
 - If an excerpt fails, the scoring model writes it instead (unless it is the same model, or the excerpt model is
   local and the scoring model is not). Before, the start of the original text appeared unmarked – often in
   English. If both fail, it is still the original text, now labelled "Kein Auszug möglich".

@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import logging
@@ -31,7 +32,7 @@ from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
-from . import audit, auth, feedback, notify, status
+from . import audit, auth, feedback, notify, overrides, status
 from .config import Settings
 from .digest import run
 from .feed import write_feed
@@ -92,6 +93,15 @@ def _poll_stars(s: Settings) -> None:
             log.warning("Sterne-Abgleich fehlgeschlagen: %s", e)
 
 
+def _current(s: Settings) -> Settings:
+    """Einstellungen mit den Änderungen aus der Status-Seite. Der Webserver behält Pfade, Token und Passwort
+    aus dem Start; was die Seite ändern darf, liest er hier jedes Mal neu."""
+    try:
+        return Settings.from_env()
+    except SystemExit:
+        return s
+
+
 def _next_run(s: Settings) -> datetime:
     tz = ZoneInfo(s.tz)
     now = datetime.now(tz)
@@ -139,6 +149,8 @@ def _make_handler(s: Settings):
     # Browser schicken ein Cookie nur für den Pfad selbst und für das, was mit "/" darunter liegt.
     cookie_path = f"{prefix}/"
     vote_re = re.compile(rf"^{re.escape(prefix)}/v/([A-Za-z0-9_-]{{1,64}})/(up|down)$")
+    settings_path = status_path + "/settings"
+    help_page = Path(__file__).with_name("help.html")
     pick_re = re.compile(rf"^{re.escape(status_path)}/pick/([A-Za-z0-9_-]{{1,64}})$")
     topic_re = re.compile(rf"^{re.escape(prefix)}/topic/([a-z0-9-]{{1,64}})\.xml$")
     pixel_re = re.compile(rf"^{re.escape(prefix)}/p/([A-Za-z0-9_-]{{1,64}})\.gif$")
@@ -165,7 +177,7 @@ def _make_handler(s: Settings):
                 if path == status_path + "/logout":
                     return self._logout()
                 if not self._signed_in():
-                    if path in (status_path, status_path + "/", status_path + "/login"):
+                    if path in (status_path, status_path + "/", status_path + "/login", status_path + "/help"):
                         return self._send(200, auth.login_page(status_path + "/login"), "text/html; charset=utf-8",
                                           cache=False)
                     return self._send(401, b"nicht angemeldet", "text/plain; charset=utf-8", cache=False)
@@ -174,7 +186,17 @@ def _make_handler(s: Settings):
             if path in (status_path, status_path + "/"):
                 return self._send(200, status.PAGE.read_bytes(), "text/html; charset=utf-8", cache=False)
             if path == status_path + ".json":
-                return self._json(status.snapshot(s))
+                return self._json(status.snapshot(_current(s)))
+            if path == status_path + "/help":
+                return self._send(200, help_page.read_bytes(), "text/html; charset=utf-8", cache=False)
+            if path == settings_path + ".json":
+                data = overrides.describe(s.data_dir)
+                data["editable"] = self._can_edit()
+                data["why_not"] = ("" if data["editable"] else "SETTINGS_UI=off in der .env" if s.status_password
+                                   else "Änderungen gehen nur mit Anmeldung (STATUS_PASSWORD in der .env)")
+                if data["editable"]:
+                    data["csrf"] = self._csrf()
+                return self._json(data)
             if path == status_path + "/health":
                 return self._json(status.health(s, force="force=1" in query))
             if path.startswith(status_path + "/report/") and self.command == "GET":
@@ -212,6 +234,8 @@ def _make_handler(s: Settings):
             m = pick_re.match(path)
             if m:
                 return self._pick(m.group(1))
+            if path == settings_path:
+                return self._save_settings()
             if not s.status_password or path != status_path + "/login":
                 return self._send(404, b"not found", "text/plain")
             try:
@@ -243,7 +267,7 @@ def _make_handler(s: Settings):
                 return self._send(403, b"fremde Seite", "text/plain; charset=utf-8")  # kein Klick von außen
             from .pick import PickError, pick
             try:
-                item = pick(s, entry_id)
+                item = pick(_current(s), entry_id)
             except PickError as e:
                 return self._send(e.code, str(e).encode(), "text/plain; charset=utf-8", cache=False)
             except Exception as e:  # noqa: BLE001
@@ -251,6 +275,57 @@ def _make_handler(s: Settings):
                 return self._send(500, f"Fehler: {type(e).__name__}".encode(), "text/plain; charset=utf-8")
             return self._send(200, json.dumps(item, ensure_ascii=False).encode(), "application/json; charset=utf-8",
                               cache=False)
+
+        def _can_edit(self) -> bool:
+            # Ohne Passwort schützt nur der geheime Pfad – der steht in jedem Reader, der den Feed abonniert.
+            # Lesen ist damit vertretbar, Ändern nicht.
+            return bool(s.status_password) and s.settings_ui
+
+        def _csrf(self) -> str:
+            return auth.csrf_token(auth.cookie_from_header(self.headers.get("Cookie")), s.status_password, s.feed_token)
+
+        def _same_origin(self) -> bool:
+            origin = self.headers.get("Origin")
+            if origin and urlsplit(origin).netloc != (self.headers.get("Host") or ""):
+                return False
+            return (self.headers.get("Sec-Fetch-Site") or "same-origin") in ("same-origin", "none")
+
+        def _save_settings(self):
+            text = "text/plain; charset=utf-8"
+            if not self._can_edit():
+                return self._send(403, b"Einstellungen sind hier nicht \xc3\xa4nderbar", text, cache=False)
+            if not self._signed_in():
+                return self._send(401, b"nicht angemeldet", text, cache=False)
+            if not self._same_origin():
+                return self._send(403, b"fremde Seite", text, cache=False)
+            if not hmac.compare_digest(self.headers.get("X-CSRF-Token") or "", self._csrf()):
+                return self._send(403, b"Sitzung abgelaufen \xe2\x80\x93 Seite neu laden", text, cache=False)
+            if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
+                return self._send(415, b"JSON erwartet", text, cache=False)
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
+            if not 0 < length <= overrides.MAX_BODY:
+                return self._send(400, b"bad request", text, cache=False)
+            try:
+                body = json.loads(self.rfile.read(length))
+                changes = body.get("values") if isinstance(body, dict) else None
+            except ValueError:
+                changes = None
+            before = overrides.load(s.data_dir)
+            try:
+                overrides.apply(s.data_dir, changes)
+                Settings.from_env(strict=True)  # mit der .env zusammen gültig?
+            except overrides.Invalid as e:
+                return self._send(422, str(e).encode(), text, cache=False)
+            except SystemExit as e:  # Kombination mit der .env ungültig: alten Stand zurück
+                overrides.apply(s.data_dir, {k: before.get(k) for k in overrides.FIELDS}, who="zurückgesetzt")
+                return self._send(422, f"Passt nicht zur .env: {e}".encode(), text, cache=False)
+            log.info("Einstellungen auf der Status-Seite geändert: %s", ", ".join(sorted(changes or {})) or "–")
+            data = overrides.describe(s.data_dir)
+            data.update(editable=True, csrf=self._csrf(), why_not="")
+            return self._json(data)
 
         def _signed_in(self) -> bool:
             return not s.status_password or auth.valid_cookie(
@@ -322,11 +397,18 @@ def serve(s: Settings) -> None:
     if s.run_on_start:
         _run_in_child(s, "Start")
     while True:
-        nxt = _next_run(s)
+        nxt = _next_run(_current(s))
         status.next_run = nxt
         log.info("Nächster Lauf: %s", nxt.strftime("%d.%m.%Y %H:%M %Z"))
+        stamp = overrides.mtime(s.data_dir)
         while (remaining := (nxt - datetime.now(nxt.tzinfo)).total_seconds()) > 0:
-            time.sleep(min(remaining, 300))
+            time.sleep(min(remaining, 30))
+            if overrides.mtime(s.data_dir) != stamp:  # Uhrzeit auf der Status-Seite geändert?
+                stamp = overrides.mtime(s.data_dir)
+                new = _next_run(_current(s))
+                if new != nxt:
+                    nxt = status.next_run = new
+                    log.info("Nächster Lauf verschoben: %s", nxt.strftime("%d.%m.%Y %H:%M %Z"))
         status.next_run = None
         _run_in_child(s)
 

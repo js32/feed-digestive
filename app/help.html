@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hilfe – Digest-Status</title>
+<style>
+:root {
+  --page: #f9fafb; --card: #fff; --ring: rgba(17, 24, 39, 0.08); --border: #e5e7eb; --divide: #f3f4f6;
+  --text: #111827; --text-2: #4b5563; --text-3: #6b7280;
+  --brand: #4f46e5; --brand-soft: #eef2ff; --brand-ring: rgba(79, 70, 229, 0.2);
+  --ok: #15803d; --ok-bg: #f0fdf4; --err: #b91c1c; --err-bg: #fef2f2; --warn: #92400e; --warn-bg: #fffbeb;
+  --gray-bg: #f3f4f6; --shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #111827; --card: #1f2937; --ring: rgba(255, 255, 255, 0.08); --border: rgba(255, 255, 255, 0.1);
+    --divide: rgba(255, 255, 255, 0.06); --text: #f9fafb; --text-2: #d1d5db; --text-3: #9ca3af;
+    --brand: #818cf8; --brand-soft: rgba(129, 140, 248, 0.12); --brand-ring: rgba(129, 140, 248, 0.3);
+    --ok: #4ade80; --ok-bg: rgba(74, 222, 128, 0.1); --err: #f87171; --err-bg: rgba(248, 113, 113, 0.1);
+    --warn: #fbbf24; --warn-bg: rgba(251, 191, 36, 0.1); --gray-bg: rgba(156, 163, 175, 0.1); --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--brand); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+.eyebrow { margin: 0 0 4px; font-size: 13px; color: var(--text-3); }
+.eyebrow a { text-decoration: none; }
+h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.25; letter-spacing: -0.02em; }
+.lead { margin: 0 0 24px; color: var(--text-2); }
+nav.toc { background: var(--card); border-radius: 12px; box-shadow: var(--shadow), 0 0 0 1px var(--ring); padding: 16px 20px; margin-bottom: 28px; }
+nav.toc h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
+nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 24px; font-size: 14px; }
+nav.toc li { break-inside: avoid; padding: 1px 0; }
+@media (max-width: 560px) { nav.toc ol { columns: 1; } }
+section { background: var(--card); border-radius: 12px; box-shadow: var(--shadow), 0 0 0 1px var(--ring); padding: 20px 24px; margin-bottom: 20px; scroll-margin-top: 16px; }
+section h2 { margin: 0 0 8px; font-size: 18px; letter-spacing: -0.01em; }
+section h3 { margin: 18px 0 6px; font-size: 15px; }
+section p, section li { color: var(--text-2); }
+section p { margin: 8px 0; }
+section ul, section ol { margin: 8px 0; padding-left: 20px; }
+dl { margin: 8px 0; }
+dt { font-weight: 600; color: var(--text); margin-top: 10px; }
+dd { margin: 2px 0 0; color: var(--text-2); }
+code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; border-radius: 4px; }
+.tip { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--brand-soft); color: var(--text-2); font-size: 14px; }
+.tip strong { color: var(--text); }
+.badge { display: inline-block; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 500; line-height: 1.6; white-space: nowrap; vertical-align: 1px; }
+.b-ok { background: var(--ok-bg); color: var(--ok); }
+.b-err { background: var(--err-bg); color: var(--err); }
+.b-warn { background: var(--warn-bg); color: var(--warn); }
+.b-run { background: var(--brand-soft); color: var(--brand); }
+.b-gray { background: var(--gray-bg); color: var(--text-2); }
+.steps { counter-reset: s; list-style: none; padding: 0; }
+.steps li { counter-increment: s; position: relative; padding-left: 34px; margin: 8px 0; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--brand-soft); color: var(--brand); font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+.back { display: inline-block; margin-top: 8px; font-size: 14px; }
+.top { font-size: 13px; float: right; text-decoration: none; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow"><a href=".">← Zurück zur Status-Seite</a></p>
+  <h1>Die Status-Seite erklärt</h1>
+  <p class="lead">Was jede Karte zeigt, was die Zahlen bedeuten und an welchen Stellschrauben du drehst, wenn dir
+    der Digest zu voll, zu leer oder zu einseitig ist. Die Abschnitte folgen der Reihenfolge auf der Seite.</p>
+
+  <nav class="toc" aria-label="Inhalt">
+    <h2>Inhalt</h2>
+    <ol>
+      <li><a href="#kopf">Kopf und Zustand</a></li>
+      <li><a href="#dienste">Dienste</a></li>
+      <li><a href="#kennzahlen">Kennzahlen</a></li>
+      <li><a href="#lauf">Letzter Lauf</a></li>
+      <li><a href="#digest">Letzter Digest</a></li>
+      <li><a href="#knapp">Knapp nicht drin</a></li>
+      <li><a href="#themen">Themenfeeds</a></li>
+      <li><a href="#scores">Score-Verteilung</a></li>
+      <li><a href="#laeufe">Letzte Läufe</a></li>
+      <li><a href="#datenschutz">Was den Server verlassen hat</a></li>
+      <li><a href="#einstellungen">Einstellungen</a></li>
+      <li><a href="#berichte">Berichte</a></li>
+      <li><a href="#logs">Logs</a></li>
+      <li><a href="#begriffe">Begriffe</a></li>
+      <li><a href="#rezepte">Was tun, wenn …</a></li>
+    </ol>
+  </nav>
+
+  <section id="kopf">
+    <h2>Kopf und Zustand</h2>
+    <p>Die große Überschrift sagt in einem Satz, was gerade los ist:</p>
+    <dl>
+      <dt>Ruht bis …</dt><dd>Alles in Ordnung, der nächste Lauf ist geplant. Darunter steht, wie viele Artikel der letzte Lauf gebracht hat.</dd>
+      <dt>Läuft seit …</dt><dd>Ein Lauf ist aktiv. Die Seite aktualisiert sich dann alle paar Sekunden. Wartet der Lauf auf einen
+        Anbieter (Rate-Limit oder Mindestabstand zwischen Anfragen), steht das mit Restzeit dabei – das ist normal und kein Fehler.</dd>
+      <dt>Letzter Lauf fehlgeschlagen</dt><dd>Mit der Fehlermeldung. Der nächste Lauf startet trotzdem planmäßig. Details stehen in den <a href="#logs">Logs</a>.</dd>
+    </dl>
+    <p>Das Abzeichen neben der Überschrift lässt sich antippen und klappt die <a href="#dienste">Dienste</a> auf.
+      Die Zeile darunter zeigt nächsten Lauf, wann der Feed zuletzt geschrieben wurde, und die benutzten Modelle
+      für Bewertung, Auszüge und Vorfilter.</p>
+    <p>Ganz oben führen zwei Links hierher und zu den <a href="#einstellungen">Einstellungen</a>.</p>
+  </section>
+
+  <section id="dienste">
+    <a class="top" href="#">↑</a>
+    <h2>Dienste</h2>
+    <p>Eine Prüfung aller Teile, auf die der Digest angewiesen ist: Zeitplan, Feedreader, die beiden LLMs, die lokalen
+      Modelle (Laya, Embeddings), die Feed-Datei, der freie Speicherplatz und Fehler im Log der letzten 24 Stunden.</p>
+    <p>
+      <span class="badge b-ok">ok</span> läuft ·
+      <span class="badge b-warn">Hinweis</span> funktioniert, aber etwas ist auffällig ·
+      <span class="badge b-err">Fehler</span> geht nicht ·
+      <span class="badge b-gray">aus</span> abgeschaltet ·
+      <span class="badge b-gray">übersprungen</span> nicht geprüft
+    </p>
+    <p>Die LLMs werden über ihre Modellliste geprüft. Das kostet keine Tokens. Während eines Laufs werden sie übersprungen,
+      damit die Prüfung dem Lauf nicht das Rate-Limit wegnimmt. Das Ergebnis wird 30 Sekunden zwischengespeichert;
+      „Neu prüfen“ fragt sofort neu.</p>
+    <p class="tip"><strong>Häufig:</strong> „Modell nicht in der Liste des Anbieters“ heißt meist ein Tippfehler im Modellnamen
+      oder ein Modell, das der Anbieter umbenannt hat.</p>
+  </section>
+
+  <section id="kennzahlen">
+    <a class="top" href="#">↑</a>
+    <h2>Kennzahlen</h2>
+    <p>Die vier Kacheln sind ein Trichter durch den letzten Lauf. Die Prozentangabe bezieht sich auf „Geholt“.</p>
+    <dl>
+      <dt>Geholt</dt><dd>Ungelesene (oder bei <code>SELECT_FROM=new</code> neue) Artikel aus dem Reader.</dd>
+      <dt>Neu</dt><dd>Was nach Filtern und Entdoppeln übrig blieb. Darunter: wie viele davon schon einmal in einem Digest waren.</dd>
+      <dt>Bewertet</dt><dd>Kandidaten mit Score – aufgeteilt in neu bewertete und solche, deren Score aus früheren Läufen stammt.</dd>
+      <dt>Im Digest</dt><dd>Ausgewählte Artikel, davon gegebenenfalls ein Zufallsfund.</dd>
+    </dl>
+  </section>
+
+  <section id="lauf">
+    <a class="top" href="#">↑</a>
+    <h2>Letzter Lauf</h2>
+    <p>Jeder Lauf durchläuft sechs Stufen. Während eines Laufs heißt die Karte „Aktueller Lauf“ und die aktive Stufe ist
+      hervorgehoben; bricht ein Lauf ab, ist die Stufe rot markiert, in der es passiert ist.</p>
+    <ol class="steps">
+      <li><strong>Holen</strong> – Artikel aus dem Reader abrufen.</li>
+      <li><strong>Filtern</strong> – Dubletten raus, lokaler Vorfilter (Laya oder Embeddings) sortiert vor. Nur das Beste geht weiter.</li>
+      <li><strong>Bewerten</strong> – das Bewertungsmodell vergibt Scores von 0 bis 10.</li>
+      <li><strong>Auswählen</strong> – die besten nach Score, mit Höchstzahlen je Feed und Thema.</li>
+      <li><strong>Auszüge &amp; Themen</strong> – das Auszugsmodell schreibt Titel und „Warum lesen“ und ordnet in Rubriken.</li>
+      <li><strong>Feed</strong> – Digest und Themenfeeds werden geschrieben.</li>
+    </ol>
+  </section>
+
+  <section id="digest">
+    <a class="top" href="#">↑</a>
+    <h2>Letzter Digest</h2>
+    <p>Die Artikel des neuesten Digests mit Score, Quelle und Rubrik. Die Kopfzeile zählt, wie viele davon du schon
+      angelesen, angeklickt oder mit Stern versehen hast – das sind genau die Signale, aus denen gelernt wird.</p>
+    <dl>
+      <dt><span class="badge b-run">Zufallsfund</span></dt><dd>Absichtlich ein Artikel außerhalb deiner Gewohnheiten, gegen die Filterblase. Klickst du ihn an, lernt der Filter dazu.</dd>
+      <dt><span class="badge b-gray">Auffüller</span></dt><dd>Lag unter dem Mindest-Score, kam aber rein, damit der Digest die Mindestzahl erreicht.</dd>
+      <dt>Warum steht das hier?</dt><dd>Klappt die Gründe auf: Themen aus deinem Profil, Vorfilter-Werte, gelernte Signale, Ähnlichkeit zu Artikeln mit Stern. Längere Balken zählen mehr.</dd>
+    </dl>
+  </section>
+
+  <section id="knapp">
+    <a class="top" href="#">↑</a>
+    <h2>Knapp nicht drin</h2>
+    <p>Die besten Artikel der letzten zwei Tage, die es in keinen Digest geschafft haben. Gleiche Geschichten aus anderen
+      Feeds sind schon herausgenommen.</p>
+    <p><strong>In den Digest</strong> holt einen Artikel sofort in den neuesten Digest – mit eigenem Auszug – und zählt als
+      stärkstes Lernsignal (2,0, ein Klick zählt 1). Das ist der direkteste Weg, dem Filter zu sagen „das hätte ich sehen wollen“.</p>
+  </section>
+
+  <section id="themen">
+    <a class="top" href="#">↑</a>
+    <h2>Themenfeeds</h2>
+    <p>Ein eigener Feed je Thema aus deinem Interessenprofil, zusätzlich zum Digest. „Adresse kopieren“ und im Reader
+      abonnieren. Die Karte erscheint erst, wenn es Themen gibt.</p>
+  </section>
+
+  <section id="scores">
+    <a class="top" href="#">↑</a>
+    <h2>Score-Verteilung</h2>
+    <p>Alle bewerteten Artikel der letzten sieben Tage, je Artikel der letzte Score. Dunkle Balkenanteile kamen in einen
+      Digest, helle nicht. „Als Tabelle“ zeigt dieselben Zahlen zum Ablesen.</p>
+    <p>Darunter erklärt ein Hinweis, was gerade begrenzt: Liegen viele Artikel über dem Mindest-Score, kamen aber nicht
+      rein, waren die <em>Plätze</em> knapp (Artikel pro Digest, je Feed, je Thema) – dann bringt ein niedrigerer
+      Mindest-Score nichts. Liegen viele knapp darunter, kämen sie mit einem um eins niedrigeren Mindest-Score in Frage.</p>
+    <p class="tip"><strong>Faustregel:</strong> Ein gesunder Digest hat einen deutlichen Berg in der Mitte und nur wenige
+      Artikel ganz oben. Liegt fast alles bei 8–10, ist der Vorfilter zu streng oder das Profil zu eng.</p>
+  </section>
+
+  <section id="laeufe">
+    <a class="top" href="#">↑</a>
+    <h2>Letzte Läufe</h2>
+    <p>Die letzten 14 Läufe mit Start, Dauer, Zahl der Artikel und Ergebnis. „(Befehl)“ heißt: per
+      <code>docker compose exec … run</code> gestartet statt vom Zeitplan.</p>
+  </section>
+
+  <section id="datenschutz">
+    <a class="top" href="#">↑</a>
+    <h2>Was den Server verlassen hat</h2>
+    <p>Das Protokoll der LLM-Aufrufe der letzten sieben Tage: wie viele Aufrufe, wie viele verschiedene Artikel und etwa
+      wie viele Tokens – getrennt nach Cloud-Anbietern und lokalen Modellen, die den Server nicht verlassen.</p>
+    <p>„Über dich“ zeigt, ob und wie oft Persönliches mitging: dein Interessenprofil, Beispiel-Artikel und Titel
+      deiner Sterne. <span class="badge b-ok">nicht gesendet</span> ist das Ziel bei <code>PRIVACY=strict</code>.</p>
+  </section>
+
+  <section id="einstellungen">
+    <a class="top" href="#">↑</a>
+    <h2>Einstellungen</h2>
+    <p>Ein Teil der Einstellungen lässt sich direkt hier ändern – Uhrzeit, Zahl der Artikel, Score-Grenzen, Vorfilter-Mengen,
+      Lernen und die Form des Feeds. Jede Zeile zeigt den Namen in der <code>.env</code> und woher der aktuelle Wert kommt:
+      <em>aus der Status-Seite</em>, <em>aus der .env</em> oder <em>Standard</em>.</p>
+    <ul>
+      <li>Die Karte ist eingeklappt; „Anzeigen“ oder der Link „Einstellungen“ oben öffnet sie.</li>
+      <li>Ein leeres Feld („wie .env“ oder „Standard“) heißt: der Wert aus der <code>.env</code> gilt, sonst der Standardwert.</li>
+      <li>„zurücksetzen“ nimmt die Änderung der Seite zurück, die <code>.env</code> gilt wieder.</li>
+      <li>Änderungen wirken ab dem nächsten Lauf. Die Uhrzeit verschiebt den geplanten Lauf sofort, ohne Neustart.</li>
+      <li>Gespeichert wird in <code>data/settings.json</code>. Die <code>.env</code> selbst bleibt unverändert.</li>
+      <li>„Letzte Änderungen“ protokolliert alt → neu mit Zeitpunkt.</li>
+    </ul>
+    <h3>Was hier absichtlich fehlt</h3>
+    <p>API-Schlüssel, Tokens und Passwörter, alle Adressen und Anbieter (Feedreader, LLMs, Benachrichtigungen),
+      Datenschutz-Optionen (<code>PRIVACY</code>, Vorfilter-Art, Beispiele im Prompt, Details in Benachrichtigungen) und
+      Container-Werte. Der Grund: Wer die Adresse eines Anbieters umbiegen kann, bekommt beim nächsten Lauf deine
+      Schlüssel und Artikel geschickt – auch ohne sie je zu sehen. Diese Werte änderst du weiter in der <code>.env</code>.</p>
+    <h3>Wann die Karte nur anzeigt</h3>
+    <p>Ändern geht nur, wenn <code>STATUS_PASSWORD</code> gesetzt ist – ohne Anmeldung schützt die Seite nur der geheime
+      Pfad, und der steht in jedem Reader, der den Feed abonniert. Mit <code>SETTINGS_UI=off</code> in der
+      <code>.env</code> ist die Bearbeitung ganz abgeschaltet; die Seite ignoriert dann auch <code>data/settings.json</code>.</p>
+  </section>
+
+  <section id="berichte">
+    <a class="top" href="#">↑</a>
+    <h2>Berichte</h2>
+    <p>Dieselben Auswertungen wie auf der Kommandozeile, zum Lesen und Kopieren unterwegs. Sie werden beim Antippen neu berechnet.</p>
+    <dl>
+      <dt>Gelernt</dt><dd>Was aus Klicks, Sternen und den LLM-Bewertungen gelernt wurde und wie stark es zählt (<code>learn</code>).</dd>
+      <dt>Laya-Fragen</dt><dd>Welche Fragen des Vorfilters zwischen guten und schlechten Artikeln unterscheiden – und welche nur Rauschen sind (<code>laya-report</code>).</dd>
+      <dt>Datenschutz</dt><dd>Ausführliches Protokoll, was an welchen Anbieter ging (<code>privacy-report</code>).</dd>
+      <dt>Öffnungen</dt><dd>Auswertung der Pixel-Messung, nur mit <code>OPEN_PIXEL=log</code> (<code>opens-report</code>).</dd>
+      <dt>Profilvorschlag</dt><dd>Vorschlag für <code>interests.md</code> aus deinem Leseverhalten. Wird nie automatisch
+        übernommen. Schickt die Titel deiner Klicks und Sterne an das Auszugsmodell – deshalb zweimal antippen.</dd>
+    </dl>
+  </section>
+
+  <section id="logs">
+    <a class="top" href="#">↑</a>
+    <h2>Logs</h2>
+    <p>Alle Meldungen von geplanten Läufen und solchen per Befehl, auch über Neustarts hinweg.</p>
+    <ul>
+      <li><strong>Alle / Warnungen / Fehler</strong> filtert nach Schwere.</li>
+      <li><strong>nur letzter Lauf</strong> blendet alles davor aus.</li>
+      <li><strong>Wartezeilen ausblenden</strong> versteckt die „warte … s“-Meldungen beim Rate-Limit.</li>
+      <li><strong>mitlaufen</strong> scrollt automatisch zu neuen Zeilen.</li>
+    </ul>
+    <p>Ganz unten auf der Seite meldest du dieses Gerät ab. Ein neues <code>STATUS_PASSWORD</code> meldet alle Geräte ab.</p>
+  </section>
+
+  <section id="begriffe">
+    <a class="top" href="#">↑</a>
+    <h2>Begriffe</h2>
+    <dl>
+      <dt>Score</dt><dd>Bewertung von 0 bis 10, wie gut ein Artikel zu deinem Interessenprofil passt.</dd>
+      <dt>Mindest-Score (<code>MIN_SCORE</code>)</dt><dd>Ab hier kommt ein Artikel regulär in Frage.</dd>
+      <dt>Untergrenze (<code>FLOOR_SCORE</code>)</dt><dd>Bis hier wird aufgefüllt, wenn sonst zu wenige Artikel zusammenkommen.</dd>
+      <dt>Vorfilter</dt><dd>Lokales Modell (Laya oder Embeddings), das vorsortiert, damit nur ein Bruchteil der Artikel an das Cloud-Modell geht.</dd>
+      <dt>Signale</dt><dd>Klicks im Digest, Sterne im Reader, „In den Digest“ und optional Angelesenes. Sie verblassen mit der
+        Halbwertszeit – ein Stern von vor 30 Tagen zählt noch halb.</dd>
+      <dt>Ungelesen</dt><dd>Heißt nicht uninteressant: Ungelesenes allein ist kein negatives Signal.</dd>
+    </dl>
+  </section>
+
+  <section id="rezepte">
+    <a class="top" href="#">↑</a>
+    <h2>Was tun, wenn …</h2>
+    <dl>
+      <dt>… der Digest zu kurz ist?</dt><dd>Erst den Hinweis unter der Score-Verteilung lesen. Begrenzen die Plätze: mehr
+        Artikel pro Digest oder höheres „Höchstens je Thema“. Liegen viele knapp unter der Grenze: Mindest-Score um eins senken.</dd>
+      <dt>… zu viel Mittelmaß drin ist?</dt><dd>Mindest-Score erhöhen, Untergrenze für Auffüller anheben, oder weniger Artikel pro Digest.</dd>
+      <dt>… immer dieselben Themen kommen?</dt><dd>„Höchstens je Thema“ senken, einen Zufallsfund mehr, oder die Halbwertszeit
+        verkürzen, damit alte Klicks schneller verblassen.</dd>
+      <dt>… gute Artikel fehlen?</dt><dd>Sie mit „In den Digest“ aus <a href="#knapp">Knapp nicht drin</a> holen. Tauchen sie
+        dort gar nicht auf, hat sie schon der Vorfilter aussortiert: „Ans LLM weitergeben“ erhöhen (mehr Daten an den Anbieter)
+        oder den Bericht „Laya-Fragen“ ansehen.</dd>
+      <dt>… der Lauf zu lange dauert oder ans Rate-Limit stößt?</dt><dd>„Ans LLM weitergeben“ und „Höchstens Artikel holen“ senken.</dd>
+    </dl>
+  </section>
+
+  <a class="back" href=".">← Zurück zur Status-Seite</a>
+</div>
+</body>
+</html>

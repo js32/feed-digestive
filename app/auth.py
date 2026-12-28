@@ -40,6 +40,12 @@ def valid_cookie(value: str | None, password: str, token: str, now: float | None
     return hmac.compare_digest(good, sig)
 
 
+def csrf_token(cookie: str | None, password: str, token: str) -> str:
+    """Zweites Merkmal für Änderungen: hängt am Anmelde-Cookie, die Seite schickt es im Kopf X-CSRF-Token mit.
+    Eine fremde Seite kann das Cookie zwar mitschicken lassen, den Wert aber nicht lesen."""
+    return hmac.new(_key(password, token), f"csrf|{cookie or ''}".encode(), hashlib.sha256).hexdigest()
+
+
 def cookie_from_header(header: str | None) -> str | None:
     for part in (header or "").split(";"):
         name, _, value = part.strip().partition("=")

@@ -22,9 +22,12 @@ PRESETS: dict[str, dict[str, str]] = {
     "api-only": {"PREFILTER": "none", "EMBEDDINGS": "false", "MAX_ENTRIES": "150", "SELECT_FROM": "new"},
 }
 _preset: dict[str, str] = {}
+_overrides: dict[str, str] = {}  # aus der Status-Seite (data/settings.json), nur Schlüssel der Positivliste
 
 
 def _env(name: str, default: str | None = None) -> str | None:
+    if name in _overrides:
+        return _overrides[name]
     v = os.environ.get(name)
     if v is not None and v.strip() != "":
         return v.strip()
@@ -133,6 +136,7 @@ class Settings:
     output_language: str = "Deutsch"
     feed_mode: str = "daily"  # daily | items
     feed_title: str = "Mein Tages-Digest"
+    settings_ui: bool = True     # Einstellungen auf der Status-Seite änderbar (nur mit STATUS_PASSWORD)
     status_password: str = ""    # Anmeldung für die Status-Seite (leer = nur der geheime Pfad schützt sie)
     ntfy_url: str = ""           # z. B. https://ntfy.sh/<zufälliger-name> – Nachricht, wenn der Digest fertig ist
     ntfy_token: str = ""         # Zugriffstoken, falls das Thema geschützt ist
@@ -173,16 +177,30 @@ class Settings:
         return f"Modelle: Bewertung {scoring}, Auszüge {self.summary_provider}:{self.summary_model}"
 
     @classmethod
-    def from_env(cls) -> "Settings":
-        global _preset
+    def from_env(cls, overrides: bool = True, strict: bool = False) -> "Settings":
+        """overrides=False: nur die .env. strict=True: bei ungültiger Kombination mit Werten aus der
+        Status-Seite abbrechen, statt still auf die .env zurückzufallen (zum Prüfen vor dem Speichern)."""
+        global _preset, _overrides
         name = (os.environ.get("PRESET") or "").strip().lower()
         if name and name not in PRESETS:
             raise SystemExit(f"PRESET={name!r} kenne ich nicht – möglich: {', '.join(PRESETS)} (oder leer lassen)")
         _preset = PRESETS.get(name, {})
+        if overrides and _bool("SETTINGS_UI", True):
+            from . import overrides as ov
+            _overrides = ov.load(Path(_env("DATA_DIR", "/data") or "/data"))
         try:
             s = cls._from_env()
+        except SystemExit as e:
+            if not _overrides or strict:
+                raise
+            # Ein Wert aus der Seite passt nicht zur .env: lieber mit der .env weiterlaufen als gar nicht
+            import logging
+            logging.getLogger("feed-digestive").warning(
+                "Einstellungen aus der Status-Seite ignoriert, Konfiguration wäre ungültig: %s", e)
+            _overrides = {}
+            s = cls._from_env()
         finally:
-            _preset = {}
+            _preset, _overrides = {}, {}
         s.preset = name
         return s
 
@@ -251,6 +269,7 @@ class Settings:
             feed_mode=(_env("FEED_MODE", "daily") or "daily").lower(),
             feed_title=_env("FEED_TITLE", "Mein Tages-Digest") or "Mein Tages-Digest",
             status_password=_env("STATUS_PASSWORD", "") or "",
+            settings_ui=_bool("SETTINGS_UI", True),
             ntfy_url=_env("NTFY_URL", "") or "",
             ntfy_token=_env("NTFY_TOKEN", "") or "",
             bark_url=_env("BARK_URL", "") or "",
