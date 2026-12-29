@@ -149,6 +149,7 @@ class Settings:
     similar_min: float = 0.55
     # Rückmeldung / Lernen
     track_clicks: bool = True
+    reader_proxy: bool = False  # Test: /r/ reicht den Artikel mit <base> durch statt weiterzuleiten
     signal_half_life_days: float = 30.0  # nach so vielen Tagen zählt ein Klick/Stern noch halb (0 = aus)
     read_signal: bool = False    # Lesestatus im Reader als Signal (nur ohne Wegsortieren sinnvoll)
     learn: bool = True
@@ -291,6 +292,7 @@ class Settings:
             group_topics=_bool("GROUP_TOPICS", True),
             similar_min=float(_env("SIMILAR_MIN", "0.55") or 0.55),
             track_clicks=_bool("TRACK_CLICKS", True),
+            reader_proxy=_bool("READER_PROXY", False),
             signal_half_life_days=max(0.0, _float("SIGNAL_HALF_LIFE_DAYS", 30.0)),
             read_signal=_bool("READ_SIGNAL", False),
             learn=_bool("LEARN", True),

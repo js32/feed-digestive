@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Test option `READER_PROXY`: fixes broken relative links in reader views that load the click-counting link
+  (Reeder resolves them against the digest server → 404). The server serves the article with `<base href>`.
 - Fewer settings to think about, same digest. Effective settings were compared field by field before and after
   for a real installation and the defaults: identical.
   - Removed: `STAR_POLL_MINUTES` (fixed at 15), `EXPLORE_MIN_REGULAR` (fixed at 4), the old name `NTFY_DETAILS`

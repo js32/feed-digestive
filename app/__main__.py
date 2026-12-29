@@ -31,7 +31,7 @@ from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
-from . import audit, auth, feedback, interests, notify, overrides, status
+from . import audit, auth, feedback, interests, notify, overrides, proxy, status
 from .config import Settings
 from .digest import run
 from .feed import write_feed
@@ -224,6 +224,8 @@ def _make_handler(s: Settings):
                     return self._send(404, b"unbekannter Artikel", "text/plain; charset=utf-8")
                 if self.command == "GET" and feedback.is_human(self.headers.get("User-Agent"), self.headers):
                     feedback.record_click(s.data_dir, entry_id, day_only=s.privacy == "strict")
+                if s.reader_proxy and self.command == "GET":
+                    return self._proxy(entry_id, target)
                 return self._redirect(target)
             return self._send(404, b"not found", "text/plain")
 
@@ -395,6 +397,31 @@ def _make_handler(s: Settings):
             self.send_header("Referrer-Policy", "no-referrer")  # Ziel sieht den geheimen Pfad nicht
             self.send_header("Content-Length", "0")
             self.end_headers()
+
+        def _proxy(self, entry_id, target):
+            """READER_PROXY: Artikel selbst holen und mit <base> ausliefern, sonst wie bisher weiterleiten."""
+            h = self.headers
+            seen = (f"UA={h.get('User-Agent')!r} Sec-Fetch-Dest={h.get('Sec-Fetch-Dest')!r} "
+                    f"Sec-Fetch-Mode={h.get('Sec-Fetch-Mode')!r}")
+            if proxy.is_browser_navigation(h):
+                log.info("r/%s: Browser → Weiterleitung (%s)", entry_id, seen)
+                return self._redirect(target)
+            try:
+                body, ctype, final = proxy.fetch(target, h.get("User-Agent"), h.get("Accept-Language"))
+            except proxy.Skip as e:
+                log.info("r/%s: nicht durchgereicht (%s) → Weiterleitung (%s)", entry_id, e, seen)
+                return self._redirect(target)
+            log.info("r/%s: durchgereicht mit <base> %s (%d kB, %s)", entry_id, final, len(body) // 1024, seen)
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Location", final)
+            self.send_header("Content-Security-Policy", proxy.CSP)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
+            self.wfile.write(body)
 
         def _json(self, data):
             body = json.dumps(data, ensure_ascii=False).encode()
