@@ -329,6 +329,12 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
       <dt>… gute Artikel fehlen?</dt><dd>Sie mit „In den Digest“ aus <a href="#knapp">Knapp nicht drin</a> holen. Tauchen sie
         dort gar nicht auf, hat sie schon der Vorfilter aussortiert: „Ans LLM weitergeben“ erhöhen (mehr Daten an den Anbieter)
         oder den Bericht „Laya-Fragen“ ansehen.</dd>
+      <dt>… Links in der Leseansicht ins Leere führen?</dt><dd>Zeigen Links im Artikel auf deinen Digest-Server
+        und enden mit „404“, hat der Reader (z. B. Reeder) die Leseansicht über den Zähl-Link geladen und relative
+        Links falsch aufgelöst. <code>READER_PROXY=true</code> in der <code>.env</code> (Test) liefert dann den Text
+        aus deinem Feedreader mit der Originaladresse aus. Hat der Reader nur einen Anriss, bleibt es bei der
+        Weiterleitung – dafür in Miniflux beim Feed „Originalinhalt abrufen“ einschalten. Welcher Weg genommen
+        wurde, steht pro Klick im <a href="#logs">Log</a>.</dd>
       <dt>… der Lauf zu lange dauert oder ans Rate-Limit stößt?</dt><dd>„Ans LLM weitergeben“ und „Höchstens Artikel holen“ senken.</dd>
     </dl>
   </section>

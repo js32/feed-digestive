@@ -94,6 +94,10 @@ Laya's speed and memory use the open issue:
 - [x] Reports (`learn`, `laya-report`, `privacy-report`, `opens-report`) on the status page
 - [x] `PRESET=small-server | laya | api-only` instead of a dozen single settings
 - [x] Pinned Laya dependencies (`constraints-laya.txt`), `.dockerignore` keeps `data/` out of the build
+- [x] `READER_PROXY` (test): the click-counting link serves the reader's own text with `<base>`, so relative
+      links in Reeder's reader view work; teasers and browsers still get the redirect
+- [ ] Decide after testing whether `READER_PROXY` becomes the default
+- [ ] Idea: lead image from the feed when the article text has none (e.g. heise/Telepolis `<a-img>`)
 - [x] Push message via ntfy or Bark when a digest is ready or a run fails (`NTFY_URL`, `BARK_URL`), with the
       project logo in Bark
 - [ ] After a few weeks of use: check in the "Gelernt" report whether learning from clicks and stars has a

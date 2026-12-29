@@ -437,6 +437,10 @@ Data is kept in `data/history.jsonl` and `data/feedback.jsonl` for 180 days. Set
   demand in the reader instead (Reeder: reader view). Original articles in your normal feeds can stay
   on full text.
 - Your reader should poll the digest feed at least hourly; the feed changes once a day.
+- Reeder's reader view loads the click-counting link and resolves relative links in the article against your
+  digest server, so they end in a 404. `READER_PROXY=true` (test) fixes this: the link then serves the text your
+  feed reader already has, with the original address as `<base>`. Articles your reader only has as a teaser
+  still redirect; turn on "fetch original content" for such feeds in Miniflux if you want the fix there too.
 
 ## Settings reference
 
