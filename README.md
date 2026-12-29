@@ -575,7 +575,7 @@ At most 3 articles per source feed are taken, unless that's needed to reach the 
 | Setting | Default | Description |
 |---|---|---|
 | `TRACK_CLICKS` | `true` | Route digest links through `/<token>/r/<id>` and count clicks. `false` uses direct links and learns from stars only. |
-| `READER_PROXY` | `false` | Test: readers that open the reader view through `/<token>/r/<id>` (Reeder) resolve relative links against your server and get 404s. With `true` the server fetches the article itself and serves it with `<base href="original">` – public addresses only, max. 5 MB, scripts disabled. Browsers (`Sec-Fetch-Dest: document`) still get the redirect; on any error too. The log shows per click which way was taken. |
+| `READER_PROXY` | `false` | Test: readers that open the reader view through `/<token>/r/<id>` (Reeder) resolve relative links against your server and get 404s. With `true` the link serves the article text your feed reader already has, with `<base href="original">` – nothing is fetched from the web. If the reader only has a teaser (under 1,500 characters of text), if the entry is gone or for browsers (`Sec-Fetch-Dest: document`) it stays a redirect. The log shows per click which way was taken. |
 | `LEARN` | `true` | With a pre-filter: learn from clicks and stars. |
 | `LEARN_MAX_SHARE` | `0.3` | Highest share (0–1) of clicks and stars in the pre-filter score. The rest comes from the LLM scores and the starting formula. Reached at 12 fresh clicks with the default. |
 | `SIGNAL_HALF_LIFE_DAYS` | `30` | Signals fade: after this many days a click, a star or a "shown, but left alone" counts half. `0` = no fading. |

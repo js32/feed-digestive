@@ -399,7 +399,7 @@ def _make_handler(s: Settings):
             self.end_headers()
 
         def _proxy(self, entry_id, target):
-            """READER_PROXY: Artikel selbst holen und mit <base> ausliefern, sonst wie bisher weiterleiten."""
+            """READER_PROXY: Artikeltext aus dem Feedreader mit <base> ausliefern, sonst wie bisher weiterleiten."""
             h = self.headers
             seen = (f"UA={h.get('User-Agent')!r} Sec-Fetch-Dest={h.get('Sec-Fetch-Dest')!r} "
                     f"Sec-Fetch-Mode={h.get('Sec-Fetch-Mode')!r}")
@@ -407,15 +407,19 @@ def _make_handler(s: Settings):
                 log.info("r/%s: Browser → Weiterleitung (%s)", entry_id, seen)
                 return self._redirect(target)
             try:
-                body, ctype, final = proxy.fetch(target, h.get("User-Agent"), h.get("Accept-Language"))
+                body = proxy.page(make_source(s).entry(entry_id), target)
             except proxy.Skip as e:
-                log.info("r/%s: nicht durchgereicht (%s) → Weiterleitung (%s)", entry_id, e, seen)
+                log.info("r/%s: %s → Weiterleitung (%s)", entry_id, e, seen)
                 return self._redirect(target)
-            log.info("r/%s: durchgereicht mit <base> %s (%d kB, %s)", entry_id, final, len(body) // 1024, seen)
+            except Exception as e:  # Reader nicht erreichbar o. Ä.: der Klick soll trotzdem ankommen
+                log.warning("r/%s: Eintrag nicht abrufbar (%s) → Weiterleitung", entry_id, e)
+                return self._redirect(target)
+            log.info("r/%s: Text aus dem Reader mit <base> %s ausgeliefert (%d kB, %s)",
+                     entry_id, target, len(body) // 1024, seen)
             self.send_response(200)
-            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Content-Location", final)
+            self.send_header("Content-Location", target)
             self.send_header("Content-Security-Policy", proxy.CSP)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Cache-Control", "no-store")

@@ -149,7 +149,7 @@ class Settings:
     similar_min: float = 0.55
     # Rückmeldung / Lernen
     track_clicks: bool = True
-    reader_proxy: bool = False  # Test: /r/ reicht den Artikel mit <base> durch statt weiterzuleiten
+    reader_proxy: bool = False  # Test: /r/ liefert den Text aus dem Reader mit <base> aus statt weiterzuleiten
     signal_half_life_days: float = 30.0  # nach so vielen Tagen zählt ein Klick/Stern noch halb (0 = aus)
     read_signal: bool = False    # Lesestatus im Reader als Signal (nur ohne Wegsortieren sinnvoll)
     learn: bool = True
