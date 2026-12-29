@@ -38,3 +38,24 @@ def test_topic_variety_prefers_other_topic_just_below():
 def test_unscored_items_ignored():
     items = _items([(9, "a", "x")]) + [{"id": "n", "title": "n", "feed": "b", "feed_id": "b", "score": None, "text": ""}]
     assert [it["id"] for it in select(items, top_n=10, min_score=6)] == ["0"]
+
+
+def test_excluded_title_marks_only_labelled_ads():
+    from app.digest import excluded_title
+    words = ["Sponsor", "Anzeige", "Werbung"]
+    assert excluded_title("[Sponsor] Copilot Money", words)
+    assert excluded_title("  (Anzeige) Neue Matratze", words)
+    assert excluded_title("Anzeige: Jetzt sparen", words)
+    assert excluded_title("[sponsor] klein geschrieben", words)
+    assert not excluded_title("Werbung in sozialen Medien wirkt anders", words)
+    assert not excluded_title("Wie Sponsoren den Sport verändern", words)
+    assert not excluded_title("[Sponsor] egal", [])
+
+
+def test_exclude_titles_setting(env):
+    from app.config import DEFAULT_EXCLUDE_TITLES, Settings
+    assert Settings.from_env().exclude_titles == list(DEFAULT_EXCLUDE_TITLES)
+    env.setenv("EXCLUDE_TITLES", "Promo, Deal")
+    assert Settings.from_env().exclude_titles == ["Promo", "Deal"]
+    env.setenv("EXCLUDE_TITLES", "none")
+    assert Settings.from_env().exclude_titles == []

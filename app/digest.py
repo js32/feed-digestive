@@ -177,11 +177,22 @@ def _title_key(title: str | None) -> str:
     return key if len(key) >= 12 and key != "ohnetitel" else ""
 
 
+def excluded_title(title: str | None, words: list[str]) -> bool:
+    """Titel beginnt mit einer Kennzeichnung wie „[Sponsor]“, „(Anzeige)“ oder „Anzeige:“.
+    Nur mit Klammer oder Doppelpunkt – „Werbung in sozialen Medien …“ bleibt drin."""
+    if not words or not title:
+        return False
+    alt = "|".join(re.escape(w) for w in words)
+    return bool(re.match(rf"\s*(?:[\[(]\s*(?:{alt})\s*[\])]|(?:{alt})\s*:)", title, re.I))
+
+
 def prepare(entries: list[dict], s: Settings, cutoff: datetime) -> list[dict]:
     own_host = urllib.parse.urlparse(s.public_url).netloc
     seen_urls, seen_titles, out = set(), set(), []
     for e in entries:
         if e.get("feed_id") in s.exclude_feed_ids:
+            continue
+        if excluded_title(e.get("title"), s.exclude_titles):
             continue
         if own_host and own_host in (e.get("feed_url") or ""):
             continue  # eigenen Digest-Feed nicht erneut verdauen

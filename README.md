@@ -481,6 +481,7 @@ If the log says a `.env` line "wird nicht mehr gelesen", the setting was removed
 | `GREADER_LABELS` | – | Comma-separated folders/labels to read. Empty means all. |
 | `CATEGORY_IDS` | – | Miniflux only: comma-separated category IDs to read. Empty means all. |
 | `EXCLUDE_FEED_IDS` | – | Feeds to ignore, comma-separated. Miniflux: numeric IDs; Google Reader: `feed/https://…`. |
+| `EXCLUDE_TITLES` | `Sponsor, Sponsored, Anzeige, Advertorial, Werbung, Promoted` | Articles whose title starts with one of these words in brackets or followed by a colon (`[Sponsor] …`, `(Anzeige) …`, `Anzeige: …`) are dropped before the pre-filter. A plain title like "Werbung in sozialen Medien …" stays. Your own list replaces the default; `none` turns it off. |
 
 ### Which articles are considered
 

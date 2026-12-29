@@ -91,6 +91,16 @@ def _list(name: str) -> list[str]:
     return [x.strip() for x in raw.replace(";", ",").split(",") if x.strip()]
 
 
+DEFAULT_EXCLUDE_TITLES = ("Sponsor", "Sponsored", "Anzeige", "Advertorial", "Werbung", "Promoted")
+
+
+def _exclude_titles() -> list[str]:
+    """EXCLUDE_TITLES=none schaltet den Titelfilter ab, eine eigene Liste ersetzt die Vorgabe."""
+    if (_env("EXCLUDE_TITLES") or "").lower() in ("none", "off", "false", "0"):
+        return []
+    return _list("EXCLUDE_TITLES") or list(DEFAULT_EXCLUDE_TITLES)
+
+
 # OpenAI-kompatible Anbieter: Name -> (Basis-URL, Env-Variable für den Key)
 OPENAI_COMPATIBLE = {
     "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY"),
@@ -122,6 +132,8 @@ class Settings:
     only_unread: bool = False
     category_ids: list[str] = field(default_factory=list)
     exclude_feed_ids: list[str] = field(default_factory=list)
+    # Titel, die so anfangen, fliegen vor dem Vorfilter raus: „[Sponsor] …“, „Anzeige: …“
+    exclude_titles: list[str] = field(default_factory=lambda: list(DEFAULT_EXCLUDE_TITLES))
     use_starred: bool = True
 
     # LLM
@@ -270,6 +282,7 @@ class Settings:
             only_unread=_bool("ONLY_UNREAD", False),
             category_ids=_list("CATEGORY_IDS"),
             exclude_feed_ids=_list("EXCLUDE_FEED_IDS"),
+            exclude_titles=_exclude_titles(),
             use_starred=_bool("USE_MINIFLUX_STARRED", not strict),
             scoring_provider=(_env("SCORING_PROVIDER", "anthropic") or "").lower(),
             scoring_model=_env("SCORING_MODEL", "") or "",

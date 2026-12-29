@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Labelled ads are dropped before the pre-filter: titles starting with `[Sponsor]`, `(Anzeige)`, `Anzeige:` and
+  similar (`EXCLUDE_TITLES`, `none` turns it off). Laya kept rating them as ordinary articles.
 - Test option `READER_PROXY`: fixes broken relative links in reader views that load the click-counting link
   (Reeder resolves them against the digest server → 404). The link serves the text your feed reader already has, with `<base href>`;
   teasers still redirect.

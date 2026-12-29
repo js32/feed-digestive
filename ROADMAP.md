@@ -43,6 +43,7 @@ The goal is to send as little about *you* as possible.
 - [x] Same story from several sources only once (embedding similarity, `DEDUP_SIMILARITY`)
 - [x] "Similar to your starred article …" next to each suggestion
 - [x] Scoring prompt with a calibrated scale and article length; "why read" without template phrases
+- [x] Title filter for labelled ads (`EXCLUDE_TITLES`): `[Sponsor] …` never reaches Laya or the LLM
 - [x] `python -m app laya-report`: which Laya questions help, overlap, and where Laya and the LLM disagree
 - [x] **"Warum steht das hier?"** per article on the status page: selection path, score and reason, topic,
       pre-filter value and how the article got through, similarity to a star
