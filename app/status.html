@@ -408,6 +408,13 @@ header { position: relative; }
 #int-sug { margin-top: 14px; }
 #int-sug pre { max-height: 360px; overflow: auto; white-space: pre-wrap; margin: 8px 0 0; padding: 12px 14px; border-radius: 8px;
   background: var(--gray-bg); font: 12px/1.55 var(--mono); color: var(--text-2); }
+/* Einstellungen und Interessenprofil sind eigene Seiten (Attribut data-page am body) */
+body:not([data-page]) #settings-card, body:not([data-page]) #int-card, body:not([data-page]) #back-link { display: none !important; }
+body[data-page="settings"] .wrap > :not(header):not(#settings-card):not(.signout),
+body[data-page="interests"] .wrap > :not(header):not(#int-card):not(.signout) { display: none !important; }
+body[data-page] #set-toggle, body[data-page] #int-toggle, body[data-page] #subline, body[data-page] #meta, body[data-page] #badge { display: none !important; }
+#back-link a { color: inherit; }
+body[data-page] #settings-h, body[data-page] #int-h { display: none; }
 </style>
 </head>
 <body>
@@ -436,6 +443,7 @@ header { position: relative; }
         <a role="menuitem" href="#" id="help-link">Hilfe zur Seite</a>
       </div>
     </div>
+    <p class="eyebrow" id="back-link"><a href="#">← Zurück zur Status-Seite</a></p>
     <p class="eyebrow">feed-digestive</p>
     <div class="title-row">
       <h1 id="headline">Status wird geladen …</h1>
@@ -623,7 +631,11 @@ header { position: relative; }
 
 <script>
 "use strict";
-const base = location.pathname.replace(/\/$/, "");
+const PAGE = document.body.dataset.page || "";  // "", "settings" oder "interests"
+const base = location.pathname.replace(/\/$/, "").replace(/\/(settings|interests)$/, "");
+// alte Sprungmarken auf die frühere Einzelseite weiterreichen
+if (!PAGE && location.hash === "#einstellungen") location.replace(`${base}/settings`);
+if (!PAGE && location.hash === "#profil") location.replace(`${base}/interests`);
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -1217,6 +1229,7 @@ async function pollLogs() {
 }
 let statusTimer = null;
 async function pollStatus() {
+  if (PAGE) return;  // Einstellungen/Profil: kein Status-Kopf
   try {
     const first = !status, wasRunning = status && status.running;
     status = await getJSON(".json");
@@ -1278,6 +1291,9 @@ $("follow").addEventListener("change", renderLog);
 
 // ---------- Zahnrad-Menü ----------
 $("help-link").href = `${base}/help`;
+$("set-link").href = `${base}/settings`;
+$("int-link").href = `${base}/interests`;
+$("back-link").querySelector("a").href = base;
 function cogMenu(open) {
   $("cog-menu").hidden = !open;
   $("cog").setAttribute("aria-expanded", open);
@@ -1296,7 +1312,7 @@ function openSettings(open = true) {
   $("set-toggle").textContent = open ? "Einklappen" : "Anzeigen";
 }
 $("set-toggle").addEventListener("click", () => openSettings($("set-body").hidden));
-$("set-link").addEventListener("click", (e) => { e.preventDefault(); openSettings(true); $("einstellungen").scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", "#einstellungen"); });
+
 const SRC_LABEL = (f) => f.override != null ? "aus der Status-Seite" : f.env != null ? "aus der .env" : "Standard";
 const CUSTOM = "__eigen";
 let ctrls = {};  // Schlüssel -> { get(): Wert, set(v), orig, els: [Elemente] }
@@ -1443,7 +1459,7 @@ async function loadSettings() {
   try {
     settings = await getJSON("/settings.json");
     renderSettings();
-    if (location.hash === "#einstellungen") { openSettings(true); $("einstellungen").scrollIntoView(); }
+    if (PAGE === "settings") openSettings(true);
     setMsg("");
   } catch { /* ältere Version oder kein Zugriff: Karte bleibt verborgen */ }
 }
@@ -1484,7 +1500,7 @@ function openProfile(open = true) {
   $("int-toggle").textContent = open ? "Einklappen" : "Anzeigen";
 }
 $("int-toggle").addEventListener("click", () => openProfile($("int-body").hidden));
-$("int-link").addEventListener("click", (e) => { e.preventDefault(); openProfile(true); $("profil").scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", "#profil"); });
+
 function intMsg(t, cls = "") { const m = $("int-msg"); m.textContent = t; m.style.color = cls === "err" ? "var(--err)" : cls === "ok" ? "var(--ok)" : "var(--text-3)"; }
 function intDirty() {
   const d = $("int-text").value !== prof.text;
@@ -1535,7 +1551,7 @@ async function loadProfile() {
   try {
     prof = await getJSON("/interests.json");
     renderProfile();
-    if (location.hash === "#profil") { openProfile(true); $("profil").scrollIntoView(); }
+    if (PAGE === "interests") openProfile(true);
   } catch { /* ältere Version oder kein Zugriff */ }
 }
 async function intPost(payload) {
@@ -1598,9 +1614,14 @@ window.addEventListener("beforeunload", (e) => {
 });
 
 (async () => {
+  if (PAGE) {  // eigene Seite: nur der Kopf braucht den Status, keine Logs
+    $("headline").textContent = PAGE === "settings" ? "Einstellungen" : "Interessenprofil";
+    document.title = `${$("headline").textContent} – Digest-Status`;
+    try { status = await getJSON(".json"); $("signout").hidden = !status.login; } catch { /* ohne Abmelde-Link */ }
+    if (PAGE === "settings") loadSettings(); else loadProfile();
+    return;
+  }
   await pollLogs();
-  loadSettings();
-  loadProfile();
   await pollStatus();
   if (location.hash === "#dienste") $("headline").nextElementSibling.querySelector("button")?.click();
   setInterval(pollLogs, 3000);

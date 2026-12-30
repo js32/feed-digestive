@@ -174,14 +174,19 @@ def _make_handler(s: Settings):
                 if path == status_path + "/logout":
                     return self._logout()
                 if not self._signed_in():
-                    if path in (status_path, status_path + "/", status_path + "/login", status_path + "/help"):
+                    if path in (status_path, status_path + "/", status_path + "/login", status_path + "/help",
+                                settings_path, interests_path):
                         return self._send(200, auth.login_page(status_path + "/login"), "text/html; charset=utf-8",
                                           cache=False)
                     return self._send(401, b"nicht angemeldet", "text/plain; charset=utf-8", cache=False)
                 if path == status_path + "/login":
                     return self._see_other(status_path)
             if path in (status_path, status_path + "/"):
-                return self._send(200, status.PAGE.read_bytes(), "text/html; charset=utf-8", cache=False)
+                return self._send(200, status.page(), "text/html; charset=utf-8", cache=False)
+            if path in (settings_path, interests_path) and self.command in ("GET", "HEAD"):
+                # eigene Seiten für Einstellungen und Interessenprofil – gleiche Datei, andere Ansicht
+                kind = "settings" if path == settings_path else "interests"
+                return self._send(200, status.page(kind), "text/html; charset=utf-8", cache=False)
             if path == status_path + ".json":
                 return self._json(status.snapshot(_current(s)))
             if path == status_path + "/help":

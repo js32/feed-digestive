@@ -669,7 +669,7 @@ don't touch.
 - what left the server in the last 7 days (see `LLM_AUDIT`)
 - the live log with filters and search
 
-**Settings on the status page.** With `STATUS_PASSWORD` set, the **Einstellungen** card changes a fixed
+**Settings on the status page.** With `STATUS_PASSWORD` set, the **Einstellungen** page (cog menu, `/<token>/status/settings`) changes a fixed
 list of harmless settings: run time, articles per digest, score thresholds, per-topic limit, random picks,
 which articles are considered, pre-filter amounts, learning, output language, feed mode and title,
 retention. Values are stored in `data/settings.json` and take precedence over `.env`, which is never
@@ -685,7 +685,7 @@ every value is checked for type and range, and unknown keys are rejected. Withou
 the card is read-only, because the secret path alone is in every reader that subscribes to the feed.
 `SETTINGS_UI=off` switches the feature off and ignores `data/settings.json`.
 
-**Interest profile editor.** The **Interessenprofil** card (cog menu, top right) edits `interests.md` in the
+**Interest profile editor.** The **Interessenprofil** page (cog menu, top right, `/<token>/status/interests`) edits `interests.md` in the
 browser, with the same protection as the settings. Because `config/` is mounted read-only, the editor saves
 `data/interests.md`, which then takes precedence; "Auf config/ zurücksetzen" removes it and `config/interests.md`
 applies again. Every replaced version is kept in `data/interests.history/` (last 30) and can be loaded back.

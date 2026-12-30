@@ -114,3 +114,14 @@ def test_report_runs_in_subprocess(settings):
     from app.__main__ import _report_text
     code, text = _report_text("privacy")
     assert code == 200 and "LLM" in text
+
+
+def test_settings_and_profile_are_own_pages(server):
+    c, _ = server
+    main = c.get("/tok/status").text
+    assert "<body>" in main and 'data-page=' not in main.split("<body", 1)[1][:30]
+    for path, kind, title in (("/tok/status/settings", "settings", "Einstellungen"),
+                              ("/tok/status/interests", "interests", "Interessenprofil")):
+        r = c.get(path)
+        assert r.status_code == 200 and f'<body data-page="{kind}">' in r.text
+        assert f"<title>{title} – " in r.text

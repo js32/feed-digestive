@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Settings and interest profile are pages of their own (`/status/settings`, `/status/interests`, via the cog
+  menu, like the help page) instead of fold-out cards at the bottom of the status page. Old `#einstellungen` and
+  `#profil` links forward there.
 - `laya-report` checks both against you: how often Laya and the LLM rate a clicked or starred article above one
   you saw and left alone. If the LLM misses your taste, tuning Laya towards it doesn't help – sharpen `interests.md`.
 - Labelled ads are dropped before the pre-filter: titles starting with `[Sponsor]`, `(Anzeige)`, `Anzeige:` and

@@ -22,6 +22,17 @@ SCORE_DAYS = 7             # Zeitraum für die Score-Verteilung
 NEAR_MISS_DAYS = 2         # "Knapp nicht drin" aus so vielen Tagen
 NEAR_MISS_COUNT = 8        # so viele davon zeigen (jeder mit Knopf "In den Digest")
 PAGE = Path(__file__).with_name("status.html")
+PAGE_TITLES = {"settings": "Einstellungen", "interests": "Interessenprofil"}
+
+
+def page(kind: str | None = None) -> bytes:
+    """Status-Seite; mit kind die eigene Seite für Einstellungen bzw. Interessenprofil (gleiches HTML,
+    die Ansicht wählt das Attribut am <body>)."""
+    html = PAGE.read_bytes()
+    if kind in PAGE_TITLES:
+        html = html.replace(b"\n<body>", f'\n<body data-page="{kind}">'.encode(), 1)
+        html = html.replace(b"<title>", f"<title>{PAGE_TITLES[kind]} – ".encode(), 1)
+    return html
 
 _mu = threading.Lock()
 next_run: datetime | None = None  # setzt der Server-Prozess
