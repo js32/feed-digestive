@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `laya-report` checks both against you: how often Laya and the LLM rate a clicked or starred article above one
+  you saw and left alone. If the LLM misses your taste, tuning Laya towards it doesn't help – sharpen `interests.md`.
 - Labelled ads are dropped before the pre-filter: titles starting with `[Sponsor]`, `(Anzeige)`, `Anzeige:` and
   similar (`EXCLUDE_TITLES`, `none` turns it off). Laya kept rating them as ordinary articles.
 - Test option `READER_PROXY`: fixes broken relative links in reader views that load the click-counting link

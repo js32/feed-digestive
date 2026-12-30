@@ -641,7 +641,7 @@ don't touch.
 | `docker compose exec digest python -m app run` | create a digest now |
 | `docker compose exec digest python -m app learn` | show learned weights: from your signals and from the LLM's scores |
 | `docker compose exec digest python -m app privacy-report [days]` | what was sent to LLM providers in the last days (default 30): calls, characters, articles, and which parts of your profile |
-| `docker compose exec digest python -m app laya-report` | evaluate each Laya question against LLM scores, clicks and stars (hit rate, correlation, overlaps, disagreements) |
+| `docker compose exec digest python -m app laya-report` | evaluate each Laya question against LLM scores, clicks and stars (hit rate, correlation, overlaps, disagreements), and whether Laya and the LLM predict your clicks and stars at all |
 | `docker compose exec digest python -m app laya-try MODEL [N]` | measure a Laya model (`auto`, `english`, `multilingual`) on your N most recently scored articles: speed, memory, agreement with Mistral |
 | `docker compose exec digest python -m app laya-questions` | write a Laya question catalogue from `interests.md` (never overwrites an existing one) |
 | `sh deploy/update.sh` | update safely: `git pull`, build the new image (with a fresh Python base image) while the old container keeps working, wait until no digest is running, then restart |

@@ -29,6 +29,45 @@ def _pearson(xs: list[float], ys: list[float]) -> float | None:
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sx * sy)
 
 
+def _auc(pos: list[float], neg: list[float]) -> float | None:
+    """Wie oft liegt ein angeklickter Artikel vor einem nicht angeklickten? 0,5 = Zufall, 1 = immer."""
+    if not pos or not neg:
+        return None
+    wins = sum(1.0 if p > n else 0.5 if p == n else 0.0 for p in pos for n in neg)
+    return wins / (len(pos) * len(neg))
+
+
+def you_section(scored: list[dict]) -> list[str]:
+    """Laya und LLM gegen dich: sagen sie deine Klicks und Sterne voraus? Nur Artikel, die du sehen konntest
+    (im Digest gezeigt) oder angeklickt/gesternt hast – sonst zählt "nie gezeigt" als "nicht gewollt"."""
+    base = [r for r in scored if r.get("shown") or r["_pos"]]
+    pos = [r for r in base if r["_pos"]]
+    neg = [r for r in base if not r["_pos"]]
+    out = ["\nWer sagt deine Klicks und Sterne voraus?", "-" * 60]
+    if len(pos) < 5 or len(neg) < 5:
+        return out + [f"Noch zu wenig Daten ({len(pos)} angeklickt/gesternt, {len(neg)} gezeigt ohne Klick)."]
+    a_llm = _auc([float(r["score"]) for r in pos], [float(r["score"]) for r in neg])
+    pv = [r for r in base if r.get("prefilter") is not None]
+    a_laya = _auc([float(r["prefilter"]) for r in pv if r["_pos"]], [float(r["prefilter"]) for r in pv if not r["_pos"]])
+    f = lambda v: "  –  " if v is None else f"{v:.2f}"  # noqa: E731
+    out += [f"Grundlage: {len(pos)} angeklickt/gesternt, {len(neg)} gezeigt ohne Klick",
+            "Trefferquote = wie oft ein angeklickter Artikel höher bewertet ist als ein nicht angeklickter",
+            "               (0,50 = Zufall, 1,00 = immer)",
+            f"  LLM-Bewertung: {f(a_llm)}",
+            f"  Laya-Wert:     {f(a_laya)}"]
+    if a_llm is not None:
+        if a_llm < 0.6:
+            out.append("→ Das LLM trifft deinen Geschmack kaum. Laya ans LLM anzugleichen hilft dann wenig – eher "
+                       "interests.md schärfen.")
+        elif a_laya is not None and a_laya >= a_llm:
+            out.append("→ Laya liegt bei dir mindestens so gut wie das LLM.")
+        else:
+            out.append("→ Das LLM trifft dich besser als Laya: Laya ans LLM anzugleichen ist der richtige Weg.")
+    if len(pos) < 30:
+        out.append(f"Hinweis: Mit {len(pos)} Klicks/Sternen ist das noch eine grobe Richtung.")
+    return out
+
+
 def _fmt(v: float | None, digits: int = 2) -> str:
     return "  –  " if v is None else f"{v:+.{digits}f}"
 
@@ -52,6 +91,7 @@ def report(data_dir: Path, config_dir: Path) -> str:
         eid = str(r.get("entry_id"))
         prev = latest.get(eid, {})
         row = {**prev, **{k: v for k, v in r.items() if v is not None}}
+        row["shown"] = bool(prev.get("shown") or r.get("shown"))  # einmal gezeigt bleibt gezeigt
         latest[eid] = row
     rows = [r for r in latest.values() if r.get("features")]
     if not rows:
@@ -98,6 +138,8 @@ def report(data_dir: Path, config_dir: Path) -> str:
         out.append(f"\nÜbereinstimmung Laya-Wert ↔ LLM-Bewertung: r = {_fmt(r_all)}"
                    "  (0 = kein Zusammenhang, 1 = perfekt)")
         out.append("Achtung: Das LLM sieht nur, was Laya durchgelassen hat – der Wert ist eher zu niedrig.")
+
+    out += you_section(scored)
 
     # --- pro Frage --------------------------------------------------------
     out.append("\nPro Frage")
