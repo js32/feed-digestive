@@ -55,7 +55,10 @@ def cookie_from_header(header: str | None) -> str | None:
 
 
 def set_cookie_header(value: str, path: str, secure: bool, max_age: int = DAYS * 86400) -> str:
-    return (f"{COOKIE}={value}; Path={path}; Max-Age={max_age}; HttpOnly; SameSite=Strict"
+    # Lax statt Strict: Strict schickt das Cookie nicht mit, wenn die Seite von außen geöffnet wird (Link in der
+    # Push-Nachricht, im Reader, in einer Mail) – dann kam jedes Mal das Anmeldeformular. Änderungen schützt
+    # weiter das CSRF-Merkmal im Kopf X-CSRF-Token, das eine fremde Seite nicht setzen kann.
+    return (f"{COOKIE}={value}; Path={path}; Max-Age={max_age}; HttpOnly; SameSite=Lax"
             + ("; Secure" if secure else ""))
 
 
@@ -75,7 +78,7 @@ def check_password(given: str, password: str, now: float | None = None) -> bool:
     return ok
 
 
-def login_page(action: str, message: str = "") -> bytes:
+def login_page(action: str, message: str = "", next_path: str = "") -> bytes:
     note = f'<p class="err" role="alert">{escape(message)}</p>' if message else ""
     return f"""<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
@@ -105,6 +108,7 @@ input:focus-visible, button:focus-visible {{ outline: 2px solid var(--brand); ou
   <p>Einmal anmelden – dieses Gerät bleibt dann {DAYS // 30} Monate angemeldet.</p>
   {note}
   <input type="text" name="username" value="feed-digestive" autocomplete="username" hidden>
+  <input type="hidden" name="next" value="{escape(next_path, quote=True)}">
   <label for="pw">Passwort</label>
   <input id="pw" type="password" name="password" autocomplete="current-password" required autofocus>
   <button type="submit">Anmelden</button>

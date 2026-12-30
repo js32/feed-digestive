@@ -31,7 +31,7 @@ def test_cookie_roundtrip_and_expiry():
 
 def test_cookie_header():
     h = auth.set_cookie_header("v", "/tok/status", secure=True)
-    assert "HttpOnly" in h and "SameSite=Strict" in h and "Secure" in h and "Path=/tok/status" in h
+    assert "HttpOnly" in h and "SameSite=Lax" in h and "Secure" in h and "Path=/tok/status" in h
     assert f"Max-Age={auth.DAYS * 86400}" in h
     assert "Secure" not in auth.set_cookie_header("v", "/tok/status", secure=False)
     assert auth.cookie_from_header("a=1; fd_status=xyz.abc; b=2") == "xyz.abc"
@@ -67,7 +67,7 @@ def test_login_sets_cookie_and_opens_page(server):
     r = c.post("/tok/status/login", data={"username": "feed-digestive", "password": "sehr geheim"})
     assert r.status_code == 303 and r.headers["location"] == "/tok/status"
     cookie = r.headers["set-cookie"]
-    assert "HttpOnly" in cookie and "SameSite=Strict" in cookie
+    assert "HttpOnly" in cookie and "SameSite=Lax" in cookie
     assert "Path=/tok/;" in cookie  # deckt auch /tok/status.json ab – "Path=/tok/status" täte das nicht
     assert "Secure" in cookie  # PUBLIC_URL ist https
     c.cookies.clear()  # Secure-Cookies schickt httpx nicht über http zurück – deshalb von Hand
@@ -103,3 +103,13 @@ def test_without_password_nothing_changes(env):
         assert c.get("/tok/status.json").json()["login"] is False
         assert c.post("/tok/status/login", data={"password": "x"}).status_code == 404
     httpd.shutdown()
+
+
+def test_login_returns_to_requested_page(server):
+    c = server
+    page = c.get("/tok/status/settings")
+    assert 'name="next" value="/tok/status/settings"' in page.text
+    r = c.post("/tok/status/login", data={"password": "sehr geheim", "next": "/tok/status/settings"})
+    assert r.status_code == 303 and r.headers["location"] == "/tok/status/settings"
+    r = c.post("/tok/status/login", data={"password": "sehr geheim", "next": "https://evil.example/"})
+    assert r.headers["location"] == "/tok/status"  # nur eigene Seiten

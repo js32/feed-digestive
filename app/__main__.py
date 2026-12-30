@@ -148,6 +148,7 @@ def _make_handler(s: Settings):
     cookie_path = f"{prefix}/"
     settings_path = status_path + "/settings"
     interests_path = status_path + "/interests"
+    login_targets = (status_path + "/help", settings_path, interests_path)
     version_re = re.compile(rf"^{re.escape(interests_path)}/version/({interests.VERSION_RE.pattern[1:-1]})$")
     help_page = Path(__file__).with_name("help.html")
     pick_re = re.compile(rf"^{re.escape(status_path)}/pick/([A-Za-z0-9_-]{{1,64}})$")
@@ -176,8 +177,10 @@ def _make_handler(s: Settings):
                 if not self._signed_in():
                     if path in (status_path, status_path + "/", status_path + "/login", status_path + "/help",
                                 settings_path, interests_path):
-                        return self._send(200, auth.login_page(status_path + "/login"), "text/html; charset=utf-8",
-                                          cache=False)
+                        # nach der Anmeldung zurück auf die Seite, die geöffnet werden sollte
+                        back = path if path in login_targets else ""
+                        return self._send(200, auth.login_page(status_path + "/login", next_path=back),
+                                          "text/html; charset=utf-8", cache=False)
                     return self._send(401, b"nicht angemeldet", "text/plain; charset=utf-8", cache=False)
                 if path == status_path + "/login":
                     return self._see_other(status_path)
@@ -256,16 +259,22 @@ def _make_handler(s: Settings):
             form = parse_qs(self.rfile.read(length).decode("utf-8", "replace"), keep_blank_values=True)
             if auth.locked():
                 return self._send(429, auth.login_page(status_path + "/login",
-                                  "Zu viele Fehlversuche. Bitte in zehn Minuten noch einmal."),
+                                  "Zu viele Fehlversuche. Bitte in zehn Minuten noch einmal.", self._next(form)),
                                   "text/html; charset=utf-8", cache=False)
             if not auth.check_password((form.get("password") or [""])[0], s.status_password):
                 time.sleep(1)  # bremst Durchprobieren
                 log.warning("Status-Seite: Anmeldung mit falschem Passwort")
-                return self._send(401, auth.login_page(status_path + "/login", "Das Passwort stimmt nicht."),
+                return self._send(401, auth.login_page(status_path + "/login", "Das Passwort stimmt nicht.",
+                                                                self._next(form)),
                                   "text/html; charset=utf-8", cache=False)
             cookie = auth.set_cookie_header(auth.make_cookie(s.status_password, s.feed_token), cookie_path,
                                             secure=s.public_url.startswith("https://"))
-            return self._see_other(status_path, cookie)
+            back = (form.get("next") or [""])[0]
+            return self._see_other(back if back in login_targets else status_path, cookie)
+
+        def _next(self, form) -> str:
+            back = (form.get("next") or [""])[0]
+            return back if back in login_targets else ""
 
         def _pick(self, entry_id):
             """Artikel aus "Knapp nicht drin" in den neuesten Digest holen (Status-Seite, angemeldet)."""

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Status login stays signed in when the page is opened from outside (push notification, reader, mail): the
+  cookie is `SameSite=Lax` instead of `Strict`, which browsers didn't send on such links. Changes stay
+  protected by the CSRF header. After signing in you land on the page you opened, not always on the status page.
 - Settings and interest profile are pages of their own (`/status/settings`, `/status/interests`, via the cog
   menu, like the help page) instead of fold-out cards at the bottom of the status page. Old `#einstellungen` and
   `#profil` links forward there.
