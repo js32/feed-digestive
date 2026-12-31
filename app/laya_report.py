@@ -91,6 +91,10 @@ def report(data_dir: Path, config_dir: Path) -> str:
         eid = str(r.get("entry_id"))
         prev = latest.get(eid, {})
         row = {**prev, **{k: v for k, v in r.items() if v is not None}}
+        if r.get("features") and r.get("prefilter") is None:
+            # Zwischenstand während der Neubewertung: neue Merkmale, Laya-Wert kommt erst am Laufende –
+            # der alte Wert gehört zum alten Fragenkatalog und darf nicht mit den neuen Merkmalen gemischt werden
+            row.pop("prefilter", None)
         row["shown"] = bool(prev.get("shown") or r.get("shown"))  # einmal gezeigt bleibt gezeigt
         latest[eid] = row
     rows = [r for r in latest.values() if r.get("features")]

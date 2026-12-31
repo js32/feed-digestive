@@ -23,3 +23,14 @@ def test_you_section_compares_llm_and_laya():
 
 def test_you_section_too_little_data():
     assert "zu wenig Daten" in "\n".join(you_section([_row(8, 3, True)]))
+
+
+def test_interim_rows_drop_stale_prefilter(tmp_path):
+    import json
+    from app.laya_report import report
+    rows = [{"entry_id": "1", "features": {"depth": 0.1}, "laya_v": "alt", "prefilter": 6.1, "score": 0},
+            {"entry_id": "1", "features": {"depth": 0.9}, "laya_v": "neu", "prefilter": None}]  # Zwischenstand
+    (tmp_path / "history.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+    (tmp_path / "feedback.jsonl").write_text("")
+    text = report(tmp_path, tmp_path)
+    assert "Übereinstimmung" not in text  # kein Laya-Wert zu den neuen Merkmalen – also kein Vergleich
