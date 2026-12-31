@@ -694,6 +694,13 @@ Saving is refused if the profile changed since the page loaded (second tab, shel
 silently. The editor warns if no topics are found or `local-only` markers don't match, and shows the latest
 profile suggestion next to it. With Laya, regenerate the question catalogue after adding topics.
 
+Below it, **Laya-Fragen** shows the pre-filter's question catalogue and, signed in, lets you edit label, question and
+weight of each topic and penalty. Like the profile, edits go to `data/laya_questions.json`, which then takes the place
+of `config/laya_questions.json` ("Auf config/ zurücksetzen" switches back; earlier versions stay in
+`data/laya_questions.history/`). Labels and weights don't change Laya's answers; a changed question re-rates every
+article on the next run – the page warns before you save, and `LAYA_MAX_HOURS` spreads that over several runs.
+Adding or removing topics, and the depth question, stay in the file.
+
 **Help:** `…/status/help` (in the cog menu) explains every card, the terms and what to
 change when the digest is too short, too mediocre or too one-sided.
 

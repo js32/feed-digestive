@@ -100,7 +100,7 @@ class EmbedFilter:
         text = interests.read_text(encoding="utf-8") if interests.exists() else ""
         topics, self.negatives = parse_interests(text)
         if not topics:  # Fallback: Themen aus dem Laya-Katalog, falls vorhanden
-            qfile = s.config_dir / "laya_questions.json"
+            qfile = s.laya_questions_file
             if qfile.exists():
                 spec = json.loads(qfile.read_text(encoding="utf-8"))
                 topics = {k: {"label": v.get("label", k), "weight": v.get("weight", 1.0),

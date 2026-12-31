@@ -422,7 +422,7 @@ def _check_local(s: Settings) -> list[dict]:
     from importlib.util import find_spec
     out = []
     if s.prefilter == "laya":
-        ok = find_spec("transformers") is not None and (s.config_dir / "laya_questions.json").exists()
+        ok = find_spec("transformers") is not None and s.laya_questions_file.exists()
         out.append({"name": "Laya-Vorfilter", "state": "ok" if ok else "err",
                     "detail": f"installiert, Modell {s.laya_model}" if ok
                     else "fehlt (Image mit WITH_LAYA=1 bauen, laya_questions.json im config-Ordner?)"})

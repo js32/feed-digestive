@@ -72,9 +72,9 @@ def _fmt(v: float | None, digits: int = 2) -> str:
     return "  –  " if v is None else f"{v:+.{digits}f}"
 
 
-def _labels(config_dir: Path) -> tuple[dict, dict]:
+def _labels(config_dir: Path, qfile: Path | None = None) -> tuple[dict, dict]:
     spec = {}
-    qfile = config_dir / "laya_questions.json"
+    qfile = qfile or config_dir / "laya_questions.json"
     if qfile.exists():
         spec = json.loads(qfile.read_text(encoding="utf-8"))
     lab = {f"topic_{k}": "Thema " + v.get("label", k) for k, v in spec.get("topics", {}).items()}
@@ -83,8 +83,8 @@ def _labels(config_dir: Path) -> tuple[dict, dict]:
     return lab, spec
 
 
-def report(data_dir: Path, config_dir: Path) -> str:
-    labels, spec = _labels(config_dir)
+def report(data_dir: Path, config_dir: Path, qfile: Path | None = None) -> str:
+    labels, spec = _labels(config_dir, qfile)
     # pro Artikel der jüngste Eintrag mit Laya-Merkmalen; LLM-Wert notfalls aus älterem Eintrag
     latest: dict[str, dict] = {}
     for r in read_jsonl(data_dir / "history.jsonl"):

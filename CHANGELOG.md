@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Laya questions on the Interessenprofil page: view and, signed in, edit label, question and weight. Saved to
+  `data/laya_questions.json` (wins over `config/`, resettable, with history). Warns that a changed question
+  re-rates all articles.
 - `laya-report` during a re-rating: the overall match and the over/underrated lists no longer mix new Laya
   answers with the Laya value from the old catalogue (that value is only written at the end of the run).
 - Status page on phones: key figures in one row, the run as a compact step bar with one status line, all other
