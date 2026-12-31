@@ -158,6 +158,9 @@ button.badge[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .steps li.now .circle::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); animation: blink 1.4s ease-in-out infinite; }
 .steps li.fail .circle { border-color: var(--err); background: var(--err); color: #fff; }
 .step-name { margin-top: 10px; font-weight: 500; color: var(--text-3); }
+.step-name .short { display: none; }
+#run-now { display: none; }
+.fold-chev { display: none; }
 .steps li.done .step-name { color: var(--text); }
 .steps li.now .step-name { color: var(--brand); }
 .steps li.fail .step-name { color: var(--err); }
@@ -259,7 +262,7 @@ details.raw .tbl th, details.raw .tbl td { padding-left: 0; padding-right: 16px;
 .foot { margin: 0; padding: 12px 24px 16px; font-size: 12px; color: var(--text-3); border-top: 1px solid var(--divide); }
 
 /* ---------- Logs ---------- */
-#logs { margin-top: 24px; }
+#logs, #reports { margin-top: 24px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--border); }
 .btn-group { display: inline-flex; border-radius: 8px; box-shadow: var(--shadow), 0 0 0 1px var(--input); overflow: hidden; }
 .btn-group button {
@@ -329,12 +332,34 @@ details.raw .tbl th, details.raw .tbl td { padding-left: 0; padding-right: 16px;
   .kv li { flex-wrap: wrap; }
   .kv .v { flex: 1 0 auto; }
   #log .ln { padding: 0 16px; grid-template-columns: minmax(0, 1fr); gap: 0; }
-  /* Schritte senkrecht */
-  .steps { grid-template-columns: minmax(0, 1fr); }
-  .steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; padding: 0 0 16px; }
-  .steps li .circle { grid-row: span 2; }
-  .steps li:not(:last-child)::before { top: 36px; bottom: 4px; left: 15px; right: auto; width: 2px; height: auto; }
-  .step-name { margin-top: 5px; }
+  /* Kennzahlen kompakt in einer Reihe, ohne Unterzeilen */
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 20px 0 16px; }
+  .stat { padding: 10px 8px; text-align: center; }
+  .stat dt { font-size: 11px; }
+  .stat .num { font-size: 18px; }
+  .stat .sub, .stat .share { display: none; }
+  /* Schritte kompakt: kleine Kreise in einer Reihe, Ergebnis nur für die laufende/abgebrochene Stufe darunter */
+  #run-card .card-head { padding-top: 12px; padding-bottom: 12px; }
+  #run-card .card-body { padding-top: 12px; padding-bottom: 12px; }
+  .steps { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0; }
+  .steps li { padding-right: 4px; text-align: center; }
+  .steps li .circle { width: 22px; height: 22px; margin: 0 auto; }
+  .steps li .circle svg { width: 13px; height: 13px; }
+  .steps li.now .circle::after { width: 7px; height: 7px; }
+  .steps li:not(:last-child)::before { top: 10px; left: calc(50% + 14px); right: calc(-50% + 14px); }
+  .step-name { margin-top: 4px; font-size: 11px; line-height: 1.25; }
+  .step-name .long { display: none; }
+  .step-name .short { display: inline; }
+  .step-result { display: none; }
+  #run-now { display: block; margin: 10px 0 0; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+  /* übrige Karten eingeklappt, Kopf antippen öffnet */
+  .card.foldable > .card-head { cursor: pointer; position: relative; padding-right: 44px; }
+  .card.foldable > .card-head .fold-chev { display: block; position: absolute; right: 16px; top: 20px; width: 18px; height: 18px;
+    color: var(--text-3); transition: transform 0.15s; }
+  .card.foldable:not(.folded) > .card-head .fold-chev { transform: rotate(180deg); }
+  .card.foldable.folded > :not(.card-head) { display: none !important; }
+  .card.foldable.folded > .card-head { border-bottom: 0; }
+  .card.foldable.folded > .card-head p { display: none; }
 }
 
 /* ---------- Zahnrad-Menü ---------- */
@@ -466,12 +491,12 @@ body[data-page] #settings-h, body[data-page] #int-h { display: none; }
 
   <dl class="stats" id="stats"></dl>
 
-  <section class="card" aria-labelledby="run-h">
+  <section class="card" id="run-card" aria-labelledby="run-h">
     <div class="card-head">
       <h2 id="run-h">Letzter Lauf</h2>
       <p id="run-caption"></p>
     </div>
-    <div class="card-body"><ol class="steps" id="steps"></ol></div>
+    <div class="card-body"><ol class="steps" id="steps"></ol><p id="run-now"></p></div>
   </section>
 
   <div class="grid">
@@ -675,6 +700,7 @@ function toggleBadge(cls, text, pip) {
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 const STAGES = ["Holen", "Filtern", "Bewerten", "Auswählen", "Auszüge & Themen", "Feed"];
+const STAGES_SHORT = ["Holen", "Filtern", "Bewerten", "Auswahl", "Auszüge", "Feed"];
 const WAIT = /: warte \d+s \((LLM_MIN_INTERVAL|Rate-Limit)\)$/;
 
 let lines = [], seq = 0, gen = 0, status = null, level = "all";
@@ -836,11 +862,64 @@ function renderSteps() {
     const circle = el("span", "circle");
     if (cls === "done") circle.append(icon("check"));
     else if (cls === "fail") circle.append(icon("x"));
-    li.append(circle, el("div", "step-name", name),
+    const nm = el("div", "step-name");
+    nm.append(el("span", "long", name), el("span", "short", STAGES_SHORT[i] || name));
+    li.append(circle, nm,
       el("div", "step-result", results[i] || (cls === "now" ? "läuft gerade" : cls === "fail" ? "abgebrochen" : "")));
     list.append(li);
   });
+  // Handy: eine Zeile statt sechs Ergebnissen – laufende bzw. abgebrochene Stufe, sonst das Wichtigste
+  const at = mode === "running" || mode === "failed" ? stage : -1;
+  $("run-now").textContent = at >= 0 && STAGES[at]
+    ? `${STAGES[at]}: ${results[at] || (mode === "running" ? "läuft gerade" : "abgebrochen")}`
+    : [results[0], results[3], results[5]].filter(Boolean).join(" · ");
 }
+
+// ---------- Karten auf dem Handy einklappen ----------
+const PHONE = window.matchMedia("(max-width: 640px)");
+function foldKey(card) { return "fd-fold:" + (card.id || card.getAttribute("aria-labelledby")); }
+function setupFolding() {
+  if (PAGE) return;  // Einstellungen/Profil: nichts einklappen
+  document.querySelectorAll(".wrap > section.card, .wrap .stack > section.card").forEach((card) => {
+    if (card.id === "run-card") return;
+    const head = card.querySelector(":scope > .card-head");
+    if (!head) return;
+    card.classList.add("foldable");
+    const chev = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    chev.setAttribute("class", "icon fold-chev");
+    chev.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#i-chev");
+    chev.append(use);
+    head.append(chev);
+    let open = false;
+    try { open = localStorage.getItem(foldKey(card)) === "open"; } catch { /* ohne Speicher: eingeklappt */ }
+    const apply = () => {
+      const folded = PHONE.matches && !open;
+      card.classList.toggle("folded", folded);
+      if (PHONE.matches) {
+        head.setAttribute("role", "button");
+        head.tabIndex = 0;
+        head.setAttribute("aria-expanded", String(!folded));
+      } else {
+        head.removeAttribute("role");
+        head.removeAttribute("tabindex");
+        head.removeAttribute("aria-expanded");
+      }
+    };
+    const toggle = (e) => {
+      if (!PHONE.matches || e.target.closest("button, a, input, select, textarea")) return;
+      open = card.classList.contains("folded");
+      try { localStorage.setItem(foldKey(card), open ? "open" : "closed"); } catch { /* egal */ }
+      apply();
+    };
+    head.addEventListener("click", toggle);
+    head.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(e); } });
+    PHONE.addEventListener("change", apply);
+    apply();
+  });
+}
+setupFolding();
 
 // ---------- Letzte Läufe als Tabelle ----------
 function renderRuns() {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Status page on phones: key figures in one row, the run as a compact step bar with one status line, all other
+  cards folded (tap the header to open; the device remembers which ones are open).
 - `LAYA_MAX_HOURS`: time limit for Laya. After it the digest is built from what is rated, the rest follows next
   run, newest articles first. A changed question catalogue no longer means a day or two without a digest.
 - `FEED_MODE=items`: articles of a digest are one second apart in rank order, so every reader shows the best one
