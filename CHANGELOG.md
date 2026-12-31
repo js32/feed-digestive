@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `LAYA_MAX_HOURS`: time limit for Laya. After it the digest is built from what is rated, the rest follows next
+  run, newest articles first. A changed question catalogue no longer means a day or two without a digest.
+- `FEED_MODE=items`: articles of a digest are one second apart in rank order, so every reader shows the best one
+  on top. Before, all had the same time and Miniflux and Reeder sorted them differently. Only for new digests.
 - Status login stays signed in when the page is opened from outside (push notification, reader, mail): the
   cookie is `SameSite=Lax` instead of `Strict`, which browsers didn't send on such links. Changes stay
   protected by the CSRF header. After signing in you land on the page you opened, not always on the status page.

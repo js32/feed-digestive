@@ -81,3 +81,23 @@ def test_topic_feeds_backfill_from_history(settings):
     (settings.data_dir / "history.jsonl").write_text(json.dumps({"entry_id": "1", "topic": "Philosophie"}) + "\n")
     write_feed(settings, _digest())
     assert (settings.data_dir / "topics" / "philosophie.xml").exists()
+
+
+def test_items_of_new_digests_get_ranked_times(settings):
+    import dataclasses
+    import xml.etree.ElementTree as ET
+    from app.feed import write_feed
+    s = dataclasses.replace(settings, feed_mode="items")
+    items = [{"entry_id": str(i), "title": f"T{i}", "url": f"https://a.example/{i}", "feed": "F"} for i in range(3)]
+    new = {"id": "n", "date": "31.12.2026", "generated_at": "2026-12-31T05:30:00+00:00", "ranked_times": True,
+           "items": items}
+    old = {"id": "o", "date": "30.12.2026", "generated_at": "2026-12-30T05:30:00+00:00",
+           "items": [{**it, "url": it["url"] + "/alt"} for it in items]}
+    write_feed(s, [new, old])
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    times = {e.find("a:title", ns).text + e.find("a:published", ns).text[:10]: e.find("a:published", ns).text
+             for e in ET.parse(s.data_dir / "feed.xml").getroot().findall("a:entry", ns)}
+    assert times["T02026-12-31"] == "2026-12-31T05:30:00+00:00"
+    assert times["T12026-12-31"] == "2026-12-31T05:29:59+00:00"
+    assert times["T22026-12-31"] == "2026-12-31T05:29:58+00:00"
+    assert {times[f"T{i}2026-12-30"] for i in range(3)} == {"2026-12-30T05:30:00+00:00"}  # alte bleiben gleich

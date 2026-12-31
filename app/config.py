@@ -152,6 +152,7 @@ class Settings:
     laya_model: str = "auto"
     laya_max_len: int = 1024
     laya_batch_size: int = 8
+    laya_max_hours: float = 0  # 0 = ohne Grenze
     # lokale Embeddings: gleiche Geschichten, Ähnlichkeit zu Sternen
     embeddings: bool = False
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -298,6 +299,7 @@ class Settings:
             laya_model=_env("LAYA_MODEL", "auto") or "auto",
             laya_max_len=_int("LAYA_MAX_LEN", 1024),
             laya_batch_size=_int("LAYA_BATCH_SIZE", 8),
+            laya_max_hours=_float("LAYA_MAX_HOURS", 0),
             embeddings=_bool("EMBEDDINGS", _installed("fastembed")),  # Standard: an, wenn im Image
             embedding_model=_env("EMBEDDING_MODEL", cls.embedding_model) or cls.embedding_model,
             dedup_similarity=float(_env("DEDUP_SIMILARITY", "0.75") or 0.75),

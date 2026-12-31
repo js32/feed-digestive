@@ -95,6 +95,9 @@ Laya's speed and memory use the open issue:
 - [x] Reports (`learn`, `laya-report`, `privacy-report`, `opens-report`) on the status page
 - [x] `PRESET=small-server | laya | api-only` instead of a dozen single settings
 - [x] Pinned Laya dependencies (`constraints-laya.txt`), `.dockerignore` keeps `data/` out of the build
+- [x] `LAYA_MAX_HOURS`: re-rating after a catalogue change spreads over several runs instead of blocking the digest
+- [x] Items feed: entries a second apart in rank order, same order in every reader
+- [ ] Check: only re-ask changed Laya questions instead of all (worth it only if reading the article isn't the main cost)
 - [x] `READER_PROXY` (test): the click-counting link serves the reader's own text with `<base>`, so relative
       links in Reeder's reader view work; teasers and browsers still get the redirect
 - [ ] Decide after testing whether `READER_PROXY` becomes the default

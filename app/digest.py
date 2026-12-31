@@ -620,7 +620,8 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
                         for it in chunk:
                             it["_logged"] = True
                 flt = LayaFilter(s.config_dir / "laya_questions.json", model=s.laya_model,
-                                 max_len=s.laya_max_len, batch_size=s.laya_batch_size, on_chunk=save_chunk)
+                                 max_len=s.laya_max_len, batch_size=s.laya_batch_size, on_chunk=save_chunk,
+                                 max_seconds=s.laya_max_hours * 3600)
             all_scored = items  # fürs Protokoll: auch Aussortierte (können später einen Stern bekommen)
             distilled = None
             if s.learn_from_llm and s.scoring_provider != "none":
@@ -749,6 +750,8 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
             "id": run_id,
             "date": local.strftime("%d.%m.%Y"),
             "generated_at": now.isoformat(),
+            # Einträge um Sekunden versetzt (FEED_MODE=items): Reader sortieren sonst gleiche Zeiten beliebig
+            "ranked_times": True,
             "considered": considered,
             "items": [
                 {"entry_id": it["id"], **{k: it.get(k) for k in (

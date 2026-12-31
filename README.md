@@ -514,6 +514,7 @@ Laya only (`PREFILTER=laya`):
 | `LAYA_MODEL` | `auto` | `auto`: English articles to the English checkpoint, others to the multilingual one. `multilingual` or `english`: one model for all (less RAM). |
 | `LAYA_MAX_LEN` | `1024` | Maximum tokens per article Laya reads. Lower (e.g. 512) is faster and uses less RAM. |
 | `LAYA_BATCH_SIZE` | `8` | Articles per forward pass. Lower (e.g. 2) uses less RAM. |
+| `LAYA_MAX_HOURS` | `0` (no limit) | Stop Laya after this many hours. The digest is then built from the articles rated so far, the rest comes next run (newest first). Useful after changing `laya_questions.json`, which re-rates everything – with e.g. `6` that spreads over several days instead of skipping a digest. |
 | `LAYA_THREADS` | `0` | CPU threads for Laya. `0` = the cores this container may use (from the Docker `cpus:` limit). |
 | `LAYA_CHUNK` | `32` | Progress is logged and results are saved every N articles, so an aborted run loses nothing. |
 | `LAYA_DEVICE` | – | `cpu`, `cuda` or `xpu`. Empty lets Laya choose. |

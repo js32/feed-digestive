@@ -30,7 +30,7 @@ STATE_CHARS = 2500  # ~600–800 Token, passt in den 1024er-Kontext
 class LayaFilter:
     def __init__(self, questions_file: Path, model: str = "multilingual",
                  device: str | None = None, max_len: int = 1024, batch_size: int = 8,
-                 on_chunk=None):
+                 on_chunk=None, max_seconds: float = 0):
         try:
             from laya import Router  # schwere Abhängigkeit (torch) – nur bei Bedarf laden
         except ImportError as e:
@@ -44,6 +44,7 @@ class LayaFilter:
         torch.set_num_threads(threads)
         log.info("Laya: %d CPU-Threads", threads)
         self.on_chunk = on_chunk  # wird nach jedem Block mit den fertigen Artikeln aufgerufen
+        self.max_seconds = max_seconds  # LAYA_MAX_HOURS: danach aufhören, der Rest kommt im nächsten Lauf
         self.spec = load_questions(questions_file)
         self.version = questions_version(self.spec)
         self.legacy_version = _legacy_version(self.version)
@@ -138,8 +139,15 @@ class LayaFilter:
             log.info("Laya: %d Artikel aus früheren Läufen übernommen, %d neu zu bewerten",
                      len(items) - len(todo), len(todo))
         if todo:
-            self._run_laya(todo)
+            # neueste zuerst: Reicht die Zeit nicht für alle, sind wenigstens die frischen Artikel bewertet
+            todo.sort(key=lambda it: str(it.get("published") or ""), reverse=True)
+            done = self._run_laya(todo)
+            for it in todo[done:]:
+                it["_laya_pending"] = True
         for it in items:
+            if it.get("_laya_pending"):  # nicht stempeln, sonst gälte der Artikel morgen als erledigt
+                it["prefilter"], it["prefilter_why"] = None, "noch nicht von Laya bewertet"
+                continue
             it["laya_v"] = self.version
             it["prefilter"], it["prefilter_why"] = self.combine_features(it["laya_features"])
             if distilled is not None and distilled.active:
@@ -151,7 +159,8 @@ class LayaFilter:
                 it["prefilter"] = learner.blend(formula, it["laya_features"])
                 it["prefilter_why"] += f", gelernt {learner.prob(it['laya_features']):.2f} (Formel {formula})"
 
-    def _run_laya(self, items: list[dict]) -> None:
+    def _run_laya(self, items: list[dict]) -> int:
+        """Bewertet items der Reihe nach; gibt zurück, wie viele fertig sind (bei LAYA_MAX_HOURS evtl. nicht alle)."""
         chunk_size = max(1, int(os.environ.get("LAYA_CHUNK", "32") or 32))
         if not self.model:
             # LAYA_MODEL=auto: erst alle englischen, dann alle übrigen Artikel. Gemischte Blöcke ließen den
@@ -164,7 +173,12 @@ class LayaFilter:
                 pass
         used: dict[str, int] = {}
         start = time.monotonic()
+        done = 0
         for i in range(0, len(items), chunk_size):
+            if self.max_seconds and time.monotonic() - start >= self.max_seconds:
+                log.info("Laya: Zeitgrenze von %.1f h erreicht – %d von %d Artikeln bewertet, der Rest kommt "
+                         "im nächsten Lauf", self.max_seconds / 3600, done, len(items))
+                break
             chunk = items[i:i + chunk_size]
             requests = []
             for it in chunk:
@@ -188,6 +202,7 @@ class LayaFilter:
             if self.on_chunk:
                 self.on_chunk(chunk)
         log.info("Laya-Modelle: %s", ", ".join(f"{m} {n}×" for m, n in sorted(used.items())))
+        return done
 
 
 def available_cpus() -> int:
@@ -234,6 +249,13 @@ def apply_prefilter(items: list[dict], flt: LayaFilter, keep: int, min_value: fl
     nichts mehr und bleiben mit ihrer Note im Rennen. Sonst blockieren gut vorsortierte, aber nie
     gezeigte Artikel jeden Tag dieselben Plätze, und kaum etwas Neues kommt beim LLM an."""
     flt.score(items, learner, distilled)
+    # Zeitgrenze erreicht: Unbewertete warten auf den nächsten Lauf – außer sie haben schon eine LLM-Note
+    pending = [it for it in items if it.get("_laya_pending")
+               and not (reuse_scores and it.get("cached_score") is not None)]
+    if pending:
+        log.info("Vorfilter: %d Artikel warten auf Laya (nächster Lauf)", len(pending))
+        waiting = {id(it) for it in pending}
+        items = [it for it in items if id(it) not in waiting]
     scored = [it for it in items if reuse_scores and it.get("cached_score") is not None]
     for it in scored:
         it["prefilter_via"] = "scored"

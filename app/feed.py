@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 from xml.etree import ElementTree as ET
 
@@ -132,21 +132,36 @@ def write_feed(s: Settings, digests: list[dict]) -> None:
             _el(e, "link", rel="alternate", href=s.feed_url)
             _el(e, "content", _digest_html(regular, s), type="html")
         else:
-            for it in d["items"]:
-                _item_entry(root, s, d, it, s.feed_url)
+            for rank, it in enumerate(d["items"]):
+                _item_entry(root, s, d, it, s.feed_url, rank)
 
     _write(root, s.data_dir / "feed.xml")
     write_topic_feeds(s, digests)
 
 
-def _item_entry(root, s: Settings, d: dict, it: dict, feed_url: str) -> None:
+def _entry_time(d: dict, it: dict, rank: int) -> str:
+    """Zeit eines Artikel-Eintrags. Alle Artikel eines Digests hätten sonst dieselbe Zeit, und jeder Reader
+    sortierte sie anders (Miniflux nach seiner Nummer, Reeder nach eigenem Muster). Deshalb liegt jeder
+    Rang eine Sekunde früher: Der beste steht überall oben. Nur für neue Digests ("ranked_times") –
+    eine geänderte Zeit an einem bekannten Eintrag hielten manche Reader für eine Aktualisierung."""
+    if it.get("picked_at"):
+        return it["picked_at"]  # nachgeholt: erscheint als neuer Eintrag oben
+    if not d.get("ranked_times") or not rank:
+        return d["generated_at"]
+    try:
+        return (datetime.fromisoformat(d["generated_at"]) - timedelta(seconds=rank)).isoformat()
+    except ValueError:
+        return d["generated_at"]
+
+
+def _item_entry(root, s: Settings, d: dict, it: dict, feed_url: str, rank: int = 0) -> None:
     """Ein Feed-Eintrag pro Artikel (FEED_MODE=items und Themenfeeds)."""
     e = _el(root, "entry")
     mark = ("🎲 Zufallsfund: " if it.get("explore") else "↓ " if it.get("filler")
             else "↑ " if it.get("picked") else "")
     _el(e, "title", mark + (it.get("digest_title") or it["title"]))
     _el(e, "id", _uid(feed_url, it["url"]))
-    when = it.get("picked_at") or d["generated_at"]  # nachgeholt: erscheint als neuer Eintrag oben
+    when = _entry_time(d, it, rank)
     _el(e, "updated", when)
     _el(e, "published", when)
     _el(e, "link", rel="alternate", href=_link(it, s))
@@ -212,7 +227,7 @@ def write_topic_feeds(s: Settings, digests: list[dict]) -> list[dict]:
         _el(_el(root, "author"), "name", "feed-digestive")
         _el(root, "generator", "feed-digestive")
         for d, it in t["entries"]:
-            _item_entry(root, s, d, it, url)
+            _item_entry(root, s, d, it, url, next((i for i, x in enumerate(d["items"]) if x is it), 0))
         _write(root, folder / f"{slug}.xml")
         index.append({"topic": t["topic"], "slug": slug, "count": len(t["entries"])})
     for old in folder.glob("*.xml"):

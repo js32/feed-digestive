@@ -68,3 +68,27 @@ def test_aborted_run_keeps_finished_chunks(laya_env, monkeypatch):
     monkeypatch.setattr(router, "predict_batch", real)
     rest = rated(calls, lambda: D.run(s))
     assert rest <= 6 - done                       # nur der Rest, nicht alles von vorn
+
+
+def test_time_limit_stops_and_next_run_continues(laya_env, monkeypatch):
+    s, calls = laya_env
+    write_questions(s, "Alter Wortlaut?")
+    D.run(s)
+    write_questions(s, "Neuer Wortlaut?")
+    import time as _time
+    from app import laya_filter
+    real_clock = _time.monotonic
+    clock = {"t": 0.0}
+
+    def tick():  # jeder Blick auf die Uhr: eine Stunde später
+        clock["t"] += 3600
+        return clock["t"]
+    monkeypatch.setattr(laya_filter.time, "monotonic", tick)
+    monkeypatch.setenv("LAYA_MAX_HOURS", "1.5")
+    limited = Settings.from_env()
+    first = rated(calls, lambda: D.run(limited))
+    assert 0 < first < 6                         # nach der Zeitgrenze aufgehört ...
+    monkeypatch.setattr(laya_filter.time, "monotonic", real_clock)
+    rest = rated(calls, lambda: D.run(Settings.from_env()))
+    assert 0 < rest <= 7 - first                 # ... und im nächsten Lauf nur der Rest
+    assert rated(calls, lambda: D.run(Settings.from_env())) == 0

@@ -339,7 +339,10 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
         aus deinem Feedreader mit der Originaladresse aus. Hat der Reader nur einen Anriss, bleibt es bei der
         Weiterleitung – dafür in Miniflux beim Feed „Originalinhalt abrufen“ einschalten. Welcher Weg genommen
         wurde, steht pro Klick im <a href="#logs">Log</a>.</dd>
-      <dt>… der Lauf zu lange dauert oder ans Rate-Limit stößt?</dt><dd>„Ans LLM weitergeben“ und „Höchstens Artikel holen“ senken.</dd>
+      <dt>… der Lauf zu lange dauert oder ans Rate-Limit stößt?</dt><dd>„Ans LLM weitergeben“ und „Höchstens Artikel holen“ senken.
+        Dauert Laya zu lange (etwa nach einer Änderung am Fragenkatalog, die alles neu bewerten lässt):
+        <code>LAYA_MAX_HOURS=6</code> in die <code>.env</code>. Dann hört Laya nach sechs Stunden auf, der Digest
+        erscheint trotzdem, und der Rest kommt im nächsten Lauf dran – neueste Artikel zuerst.</dd>
     </dl>
   </section>
 
