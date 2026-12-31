@@ -619,7 +619,7 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
                         feedback.log_history(s.data_dir, run_id, chunk, set())
                         for it in chunk:
                             it["_logged"] = True
-                flt = LayaFilter(s.laya_questions_file, model=s.laya_model,
+                flt = LayaFilter(s.config_dir / "laya_questions.json", model=s.laya_model,
                                  max_len=s.laya_max_len, batch_size=s.laya_batch_size, on_chunk=save_chunk,
                                  max_seconds=s.laya_max_hours * 3600)
             all_scored = items  # fürs Protokoll: auch Aussortierte (können später einen Stern bekommen)

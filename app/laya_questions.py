@@ -105,6 +105,3 @@ def run(s: Settings) -> None:
         print("\nDein bisheriger Katalog bleibt unverändert. Zum Übernehmen:\n"
               "  mv config/laya_questions.suggested.json config/laya_questions.json\n"
               "Achtung: Neue Fragen heißen, dass Laya alle Artikel neu bewertet (beim nächsten Lauf).")
-    if s.laya_questions_file != s.config_dir / "laya_questions.json":
-        print("\nHinweis: Es gilt gerade die Fassung aus dem Dashboard (data/laya_questions.json). Ein neuer Katalog "
-              "in config/ greift erst nach „Auf config/ zurücksetzen“ auf der Seite Interessenprofil.")

@@ -435,21 +435,8 @@ header { position: relative; }
   background: var(--gray-bg); font: 12px/1.55 var(--mono); color: var(--text-2); }
 /* Einstellungen und Interessenprofil sind eigene Seiten (Attribut data-page am body) */
 body:not([data-page]) #settings-card, body:not([data-page]) #int-card, body:not([data-page]) #back-link { display: none !important; }
-#q-card { margin-top: 24px; }
-.q-row { padding: 12px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
-.q-row + .q-row { border-top: 1px dashed var(--divide); }
-.q-row input, .q-row textarea { width: 100%; padding: 6px 10px; font: inherit; color: var(--text); background: var(--card);
-  border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--input); }
-.q-row input.q-label { font-weight: 600; }
-.q-row textarea { grid-column: 1 / -1; min-height: 40px; resize: vertical; font-size: 14px; line-height: 1.45; overflow: hidden; }
-.q-row .dirty { box-shadow: inset 0 0 0 2px var(--brand); }
-.q-row .q-w { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-3); }
-.q-row .q-w input { width: 60px; padding: 6px 6px; }
-.q-sec { margin: 18px 0 0; font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
-#q-warn { margin: 12px 0 0; }
 body[data-page="settings"] .wrap > :not(header):not(#settings-card):not(.signout),
-body[data-page="interests"] .wrap > :not(header):not(#int-card):not(#q-card):not(.signout) { display: none !important; }
-body:not([data-page="interests"]) #q-card { display: none !important; }
+body[data-page="interests"] .wrap > :not(header):not(#int-card):not(.signout) { display: none !important; }
 body[data-page] #set-toggle, body[data-page] #int-toggle, body[data-page] #subline, body[data-page] #meta, body[data-page] #badge { display: none !important; }
 #back-link a { color: inherit; }
 body[data-page] #settings-h, body[data-page] #int-h { display: none; }
@@ -597,25 +584,6 @@ body[data-page] #settings-h, body[data-page] #int-h { display: none; }
       <div id="int-sug" hidden>
         <p class="report-note" id="int-sug-note"></p>
         <pre id="int-sug-text"></pre>
-      </div>
-    </div>
-  </section>
-
-  <section class="card" id="q-card" aria-labelledby="q-h" hidden>
-    <div class="card-head" id="laya-fragen">
-      <h2 id="q-h">Laya-Fragen</h2>
-      <p>Was der Vorfilter Laya jeden Artikel fragt. Bezeichnung und Gewicht ändern nichts an Layas Antworten;
-        eine geänderte <strong>Frage</strong> lässt Laya alle Artikel neu bewerten.</p>
-    </div>
-    <div class="card-body">
-      <p id="q-source" class="report-note"></p>
-      <div id="q-list"></div>
-      <p id="q-warn" class="report-note" hidden></p>
-      <div class="int-tools">
-        <button type="button" class="btn primary" id="q-save" disabled style="background:var(--brand);color:#fff;box-shadow:none">Speichern</button>
-        <button type="button" class="btn" id="q-undo" disabled>Verwerfen</button>
-        <button type="button" class="btn danger" id="q-reset" hidden>Auf config/ zurücksetzen</button>
-        <span id="q-msg" role="status" style="font-size:13px;color:var(--text-3)"></span>
       </div>
     </div>
   </section>
@@ -1665,108 +1633,6 @@ async function loadProfile() {
     if (PAGE === "interests") openProfile(true);
   } catch { /* ältere Version oder kein Zugriff */ }
 }
-// ---------- Laya-Fragen (Seite Interessenprofil) ----------
-let qs = null;
-function qMsg(text, kind) { const m = $("q-msg"); m.textContent = text; m.style.color = kind === "err" ? "var(--err)" : kind === "ok" ? "var(--ok)" : "var(--text-3)"; }
-function qRow(section, e) {
-  const row = el("div", "q-row");
-  row.dataset.section = section; row.dataset.key = e.key;
-  const lab = el("input", "q-label"); lab.type = "text"; lab.value = e.label; lab.maxLength = 60;
-  lab.setAttribute("aria-label", "Bezeichnung");
-  const w = el("label", "q-w");
-  if (section === "topics") {
-    const wi = el("input"); wi.type = "number"; wi.min = "0"; wi.max = "3"; wi.step = "0.1"; wi.value = e.weight;
-    wi.className = "q-weight"; wi.setAttribute("aria-label", `Gewicht ${e.label}`);
-    w.append("Gewicht", wi);
-  }
-  const q = el("textarea", "q-question"); q.value = e.question; q.maxLength = 400; q.lang = "en"; q.spellcheck = true;
-  q.setAttribute("aria-label", `Frage zu ${e.label}`);
-  for (const f of [lab, q, w.querySelector("input")].filter(Boolean)) {
-    f.dataset.orig = f.value;
-    f.readOnly = !qs.editable;
-    f.addEventListener("input", qDirty);
-  }
-  row.append(lab, w, q);
-  q.addEventListener("input", () => qFit(q));
-  return row;
-}
-function qFit(q) { q.style.height = "auto"; q.style.height = `${q.scrollHeight + 2}px`; }
-function renderQuestions() {
-  const card = $("q-card");
-  card.hidden = !qs || qs.source === "missing";
-  if (card.hidden) return;
-  $("q-source").textContent = (!qs.active
-    ? "Laya ist gerade nicht als Vorfilter eingestellt – die Fragen wirken erst mit PREFILTER=laya. "
-    : "") + (qs.source === "editor"
-    ? "Es gilt die Fassung aus dem Dashboard (data/laya_questions.json). Änderungen an config/laya_questions.json greifen erst nach „Auf config/ zurücksetzen“."
-    : "Es gilt config/laya_questions.json. Beim ersten Speichern hier legt das Dashboard eine eigene Fassung in data/ an.")
-    + (qs.editable ? "" : " Ändern geht nur angemeldet mit STATUS_PASSWORD.");
-  const list = $("q-list"); list.replaceChildren();
-  list.append(el("h3", "q-sec", "Themen"));
-  for (const e of qs.topics) list.append(qRow("topics", e));
-  list.append(el("h3", "q-sec", "Abzüge"));
-  for (const e of qs.penalties) list.append(qRow("penalties", e));
-  list.querySelectorAll("textarea").forEach(qFit);
-  $("q-reset").hidden = !(qs.editable && qs.source === "editor" && qs.config_exists);
-  $("q-save").hidden = $("q-undo").hidden = !qs.editable;
-  qDirty();
-}
-function qChanged() {
-  return [...document.querySelectorAll("#q-list input, #q-list textarea")].filter((f) => f.value !== f.dataset.orig);
-}
-function qDirty() {
-  const changed = qChanged();
-  document.querySelectorAll("#q-list input, #q-list textarea").forEach((f) => f.classList.toggle("dirty", f.value !== f.dataset.orig));
-  $("q-save").disabled = $("q-undo").disabled = !changed.length;
-  const questions = changed.filter((f) => f.classList.contains("q-question")).length;
-  const warn = $("q-warn");
-  warn.hidden = !questions;
-  if (questions) {
-    warn.textContent = `Du änderst ${questions === 1 ? "eine Frage" : questions + " Fragen"}: Beim nächsten Lauf bewertet Laya alle Artikel neu `
-      + (qs.max_hours ? `– mit LAYA_MAX_HOURS=${qs.max_hours} verteilt auf mehrere Läufe.`
-        : "– das kann ein bis zwei Tage dauern, solange kommt kein neuer Digest. LAYA_MAX_HOURS in der .env verteilt das auf mehrere Läufe.");
-  }
-}
-async function qPost(payload) {
-  const r = await fetch(`${base}/laya-questions`, {
-    method: "POST", cache: "no-store", credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-CSRF-Token": qs.csrf },
-    body: JSON.stringify({ ...payload, base: qs.base }),
-  });
-  if (r.status === 401) { location.reload(); return null; }
-  if (!r.ok) throw new Error(await r.text());
-  return r.json();
-}
-$("q-undo").addEventListener("click", () => { renderQuestions(); qMsg(""); });
-$("q-save").addEventListener("click", async () => {
-  const changes = { topics: [], penalties: [] };
-  document.querySelectorAll("#q-list .q-row").forEach((row) => {
-    const e = { key: row.dataset.key, label: row.querySelector(".q-label").value, question: row.querySelector(".q-question").value };
-    const w = row.querySelector(".q-weight");
-    if (w) e.weight = w.value;
-    changes[row.dataset.section].push(e);
-  });
-  $("q-save").disabled = true;
-  qMsg("Wird gespeichert …");
-  try {
-    const data = await qPost({ action: "save", changes });
-    if (!data) return;
-    qs = data; renderQuestions();
-    qMsg(data.rerate ? "Gespeichert – Laya bewertet beim nächsten Lauf alle Artikel neu." : "Gespeichert – gilt ab dem nächsten Lauf.", "ok");
-  } catch (e) { qMsg(e.message, "err"); qDirty(); }
-});
-$("q-reset").addEventListener("click", async () => {
-  if (!confirm("Fassung aus dem Dashboard verwerfen? Dann gilt wieder config/laya_questions.json (die Fassung bleibt in data/laya_questions.history/).")) return;
-  try {
-    const data = await qPost({ action: "reset" });
-    if (!data) return;
-    qs = data; renderQuestions(); qMsg("Zurückgesetzt – es gilt wieder config/.", "ok");
-  } catch (e) { qMsg(e.message, "err"); }
-});
-async function loadQuestions() {
-  try { qs = await getJSON("/laya-questions.json"); renderQuestions(); } catch { /* ältere Version */ }
-}
-
 async function intPost(payload) {
   const r = await fetch(`${base}/interests`, {
     method: "POST", cache: "no-store", credentials: "same-origin",
@@ -1831,7 +1697,7 @@ window.addEventListener("beforeunload", (e) => {
     $("headline").textContent = PAGE === "settings" ? "Einstellungen" : "Interessenprofil";
     document.title = `${$("headline").textContent} – Digest-Status`;
     try { status = await getJSON(".json"); $("signout").hidden = !status.login; } catch { /* ohne Abmelde-Link */ }
-    if (PAGE === "settings") loadSettings(); else { loadProfile(); loadQuestions(); }
+    if (PAGE === "settings") loadSettings(); else loadProfile();
     return;
   }
   await pollLogs();

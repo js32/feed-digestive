@@ -31,7 +31,7 @@ from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
-from . import audit, auth, feedback, interests, laya_catalog, notify, overrides, proxy, status
+from . import audit, auth, feedback, interests, notify, overrides, proxy, status
 from .config import Settings
 from .digest import run
 from .feed import write_feed
@@ -148,7 +148,6 @@ def _make_handler(s: Settings):
     cookie_path = f"{prefix}/"
     settings_path = status_path + "/settings"
     interests_path = status_path + "/interests"
-    questions_path = status_path + "/laya-questions"
     login_targets = (status_path + "/help", settings_path, interests_path)
     version_re = re.compile(rf"^{re.escape(interests_path)}/version/({interests.VERSION_RE.pattern[1:-1]})$")
     help_page = Path(__file__).with_name("help.html")
@@ -206,8 +205,6 @@ def _make_handler(s: Settings):
                 return self._json(data)
             if path == interests_path + ".json":
                 return self._json(self._interests_data())
-            if path == questions_path + ".json":
-                return self._json(self._questions_data())
             m = version_re.match(path)
             if m:
                 try:
@@ -251,8 +248,6 @@ def _make_handler(s: Settings):
                 return self._save_settings()
             if path == interests_path:
                 return self._save_interests()
-            if path == questions_path:
-                return self._save_questions()
             if not s.status_password or path != status_path + "/login":
                 return self._send(404, b"not found", "text/plain")
             try:
@@ -315,7 +310,7 @@ def _make_handler(s: Settings):
 
         def _write_request(self, max_body: int):
             """Gemeinsame Prüfung für alles, was etwas ändert. (Fehlerantwort, None) oder (None, JSON-Körper).
-            Anmelde-Cookie (SameSite=Lax) + CSRF-Token im Kopf + gleiche Herkunft + JSON: Eine fremde Seite
+            Anmelde-Cookie (SameSite=Strict) + CSRF-Token im Kopf + gleiche Herkunft + JSON: Eine fremde Seite
             kann weder das Token lesen noch ohne Vorab-Anfrage einen JSON-Körper mit eigenem Kopf schicken."""
             text = "text/plain; charset=utf-8"
             if not self._can_edit():
@@ -391,40 +386,6 @@ def _make_handler(s: Settings):
             log.info("Interessenprofil auf der Status-Seite %s", "gespeichert" if action == "save"
                      else "zurückgesetzt (gilt wieder config/interests.md)")
             return self._json(self._interests_data())
-
-        def _questions_data(self) -> dict:
-            data = laya_catalog.describe(s)
-            data["active"] = s.prefilter == "laya"
-            data["max_hours"] = s.laya_max_hours
-            data["editable"] = self._can_edit() and data["source"] != "missing"
-            if data["editable"]:
-                data["csrf"] = self._csrf()
-            return data
-
-        def _save_questions(self):
-            text = "text/plain; charset=utf-8"
-            err, body = self._write_request(64 * 1024)
-            if body is None:
-                return err
-            action = body.get("action")
-            try:
-                if action == "save":
-                    rerate = laya_catalog.save(s, body.get("changes") or {}, body.get("base"))
-                elif action == "reset":
-                    rerate = None
-                    laya_catalog.reset(s, body.get("base"))
-                else:
-                    return self._send(400, b"unbekannte Aktion", text, cache=False)
-            except laya_catalog.Invalid as e:
-                return self._send(422, str(e).encode(), text, cache=False)
-            except laya_catalog.Conflict:
-                return self._send(409, "Der Fragenkatalog wurde inzwischen anderswo geändert – Seite neu laden."
-                                  .encode(), text, cache=False)
-            log.info("Laya-Fragen auf der Status-Seite %s", "zurückgesetzt (gilt wieder config/laya_questions.json)"
-                     if action == "reset" else "gespeichert" + (" – Wortlaut geändert, Laya bewertet neu" if rerate else ""))
-            data = self._questions_data()
-            data["rerate"] = bool(rerate)
-            return self._json(data)
 
         def _signed_in(self) -> bool:
             return not s.status_password or auth.valid_cookie(
@@ -555,7 +516,7 @@ def check(s: Settings) -> None:
         raise SystemExit(f"✗ {src.name}: Fehler bei {target}: {e}")
     if s.prefilter == "laya":
         from .laya_filter import LayaFilter
-        flt = LayaFilter(s.laya_questions_file, model=s.laya_model,
+        flt = LayaFilter(s.config_dir / "laya_questions.json", model=s.laya_model,
                          max_len=s.laya_max_len, batch_size=s.laya_batch_size)
         probe = {"feed": "Test", "title": "New open-weight language model beats GPT on coding benchmarks",
                  "text": "Researchers released a new open-weight LLM that outperforms larger models on coding tasks."}
@@ -634,7 +595,7 @@ def main() -> None:
     elif cmd == "learn":
         from .learn import describe
         labels = {}
-        qfile = s.laya_questions_file
+        qfile = s.config_dir / "laya_questions.json"
         if qfile.exists():
             spec = json.loads(qfile.read_text(encoding="utf-8"))
             labels = {f"topic_{k}": "Thema " + v.get("label", k) for k, v in spec.get("topics", {}).items()}
@@ -666,7 +627,7 @@ def main() -> None:
         print(suggest(s))
     elif cmd == "laya-report":
         from .laya_report import report
-        print(report(s.data_dir, s.config_dir, s.laya_questions_file))
+        print(report(s.data_dir, s.config_dir))
     else:
         print(__doc__)
         sys.exit(2)

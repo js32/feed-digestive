@@ -94,7 +94,7 @@ def run(s: Settings, model: str, n: int = 20) -> str:
                 "Nach dem nächsten Lauf noch einmal versuchen.")
     from .laya_filter import LayaFilter
     t0 = time.monotonic()
-    flt = LayaFilter(s.laya_questions_file, model=model, max_len=s.laya_max_len,
+    flt = LayaFilter(s.config_dir / "laya_questions.json", model=model, max_len=s.laya_max_len,
                      batch_size=s.laya_batch_size)
     load = time.monotonic() - t0
     t1 = time.monotonic()

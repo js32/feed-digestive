@@ -240,11 +240,6 @@ code { font: 0.88em var(--mono); background: var(--gray-bg); padding: 1px 5px; b
     <p>Das Profil geht bei jedem Lauf an das Bewertungs- und Auszugsmodell. Text zwischen
       <code>&lt;!-- local-only --&gt;</code> und <code>&lt;!-- /local-only --&gt;</code> bekommen nur lokale Modelle. Fehlt
       das Ende, warnt der Editor – sonst ginge der Rest doch an den Anbieter.</p>
-    <p class="tip"><strong>Laya-Fragen bearbeiten:</strong> Auf der Seite Interessenprofil steht unter dem Profil der
-      Fragenkatalog von Laya. Bezeichnung und Gewicht kannst du jederzeit ändern. Eine geänderte <em>Frage</em> lässt Laya
-      beim nächsten Lauf alle Artikel neu bewerten – das dauert, mit <code>LAYA_MAX_HOURS</code> verteilt es sich auf
-      mehrere Läufe. Wer hier speichert, arbeitet danach mit <code>data/laya_questions.json</code>; Änderungen an
-      <code>config/laya_questions.json</code> per Shell greifen erst nach „Auf config/ zurücksetzen“.</p>
     <p class="tip"><strong>Mit Laya:</strong> Der Vorfilter liest nicht das Profil, sondern seinen Fragenkatalog. Bei neuen
       Themen den Katalog neu erzeugen: <code>python -m app laya-questions</code>.</p>
   </section>

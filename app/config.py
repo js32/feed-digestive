@@ -226,12 +226,6 @@ class Settings:
         edited = self.data_dir / "interests.md"
         return edited if edited.exists() else self.config_dir / "interests.md"
 
-    @property
-    def laya_questions_file(self) -> Path:
-        """Der gültige Laya-Fragenkatalog: die Fassung aus dem Dashboard (data/), sonst config/."""
-        edited = self.data_dir / "laya_questions.json"
-        return edited if edited.exists() else self.config_dir / "laya_questions.json"
-
     def models_line(self) -> str:
         """Welche Modelle tatsächlich verwendet werden – fürs Log bei Start und Lauf."""
         scoring = ("Laya-Wert (kein LLM)" if self.scoring_provider == "none"
