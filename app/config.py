@@ -159,6 +159,7 @@ class Settings:
     dedup_similarity: float = 0.75
     dedup_days: int = 14
     group_topics: bool = True
+    mix_topics: bool = False    # Artikel abwechselnd aus verschiedenen Themen statt in Rubriken
     similar_min: float = 0.55
     # Rückmeldung / Lernen
     track_clicks: bool = True
@@ -305,6 +306,7 @@ class Settings:
             dedup_similarity=float(_env("DEDUP_SIMILARITY", "0.75") or 0.75),
             dedup_days=_int("DEDUP_DAYS", 14),
             group_topics=_bool("GROUP_TOPICS", True),
+            mix_topics=_bool("MIX_TOPICS", False),
             similar_min=float(_env("SIMILAR_MIN", "0.55") or 0.55),
             track_clicks=_bool("TRACK_CLICKS", True),
             reader_proxy=_bool("READER_PROXY", False),

@@ -35,10 +35,12 @@ def _link(it: dict, s: Settings | None) -> str:
     return safe_url(it.get("url"))
 
 
-def _item_html(it: dict, with_header: bool = True, s: Settings | None = None) -> str:
+def _item_html(it: dict, with_header: bool = True, s: Settings | None = None, show_topic: bool = False) -> str:
     title = escape(it.get("digest_title") or it.get("title") or "")
     url = escape(_link(it, s), quote=True)
+    topic = it.get("topic") if it.get("topic") and it.get("topic") != "Weitere Themen" else it.get("interest_topic")
     meta = " · ".join(x for x in (
+        f"Thema: {escape(topic)}" if show_topic and topic else "",
         escape(it.get("feed") or _host(it.get("url") or "")),
         f"Artikel auf {escape(it['language'])}" if it.get("language") else "",
         f"{it['reading_time']} min" if it.get("reading_time") else "",
@@ -69,8 +71,11 @@ def _item_html(it: dict, with_header: bool = True, s: Settings | None = None) ->
 
 
 
-def _sections(items: list[dict]) -> list[tuple[str, list[dict]]]:
-    """Aufeinanderfolgende Artikel mit gleichem Thema als Abschnitt; ohne Themen ein Abschnitt."""
+def _sections(items: list[dict], mixed: bool = False) -> list[tuple[str, list[dict]]]:
+    """Aufeinanderfolgende Artikel mit gleichem Thema als Abschnitt; ohne Themen oder gemischt
+    (MIX_TOPICS) ein Abschnitt."""
+    if mixed:
+        return [("", items)] if items else []
     out: list[tuple[str, list[dict]]] = []
     for it in items:
         topic = it.get("topic") or ""
@@ -86,13 +91,15 @@ def _digest_html(d: dict, s: Settings | None = None) -> str:
         return (f'<li><a href="{escape(_link(it, s), quote=True)}">'
                 f'{escape(it.get("digest_title") or it["title"])}</a></li>')
 
+    mixed = bool(d.get("mixed"))
+    sections = _sections(d["items"], mixed)
     toc, body = [], []
-    for topic, items in _sections(d["items"]):
+    for topic, items in sections:
         head = f"<h2>{escape(topic)}</h2>" if topic else ""
         toc.append((f"<li>{escape(topic)}<ul>" if topic else "") + "".join(map(toc_item, items))
                    + ("</ul></li>" if topic else ""))
-        body.append(head + "<hr>".join(_item_html(it, s=s) for it in items))
-    toc_tag = "ul" if any(topic for topic, _ in _sections(d["items"])) else "ol"
+        body.append(head + "<hr>".join(_item_html(it, s=s, show_topic=mixed) for it in items))
+    toc_tag = "ul" if any(topic for topic, _ in sections) else "ol"
     return (f"<p>{len(d['items'])} von {d.get('considered', '?')} neuen Artikeln ausgewählt.</p>"
             f"<{toc_tag}>{''.join(toc)}</{toc_tag}><hr>{'<hr>'.join(body)}")
 

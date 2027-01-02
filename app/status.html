@@ -1016,6 +1016,8 @@ function itemRow(it, withWhy) {
   if (withWhy && it.why) text.append(el("p", "item-why", it.why));
   const meta = el("div", "item-meta");
   meta.append(el("span", "", it.feed || ""));
+  const topicLabel = it.topic && it.topic !== "Weitere Themen" ? it.topic : it.interest_topic;
+  if (it.mixed && topicLabel) meta.append(badge("gray", topicLabel));
   if (it.read && !it.clicked) meta.append(badge("gray", "👁 angelesen"));
   if (it.clicked) meta.append(badge("ok", "✓ angeklickt"));
   if (it.starred) meta.append(badge("warn", "★ Stern"));
@@ -1090,14 +1092,14 @@ function renderDigest() {
       + (parts.length ? `, davon ${parts.join(", ")}` : "") + `. ${status.digest_count} Digests im Feed.`;
     let group = null, list = null;
     for (const it of d.items) {
-      const topic = it.topic || "";
+      const topic = d.mixed ? "" : it.topic || "";  // gemischt (MIX_TOPICS): Thema steht am Artikel
       if (!list || topic !== group) {
         group = topic;
         if (topic) body.append(el("div", "group", topic));
         list = el("ul", "list");
         body.append(list);
       }
-      list.append(itemRow(it, true));
+      list.append(itemRow(d.mixed ? { ...it, mixed: true } : it, true));
     }
   }
   const misses = status.scores.near_misses, near = $("near");

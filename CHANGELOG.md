@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `MIX_TOPICS` (settings page: „Themen mischen“): articles alternate between topics instead of coming
+  section by section. The daily digest then has no topic headings, each article shows its topic. Off by default.
 - `laya-report` during a re-rating: the overall match and the over/underrated lists no longer mix new Laya
   answers with the Laya value from the old catalogue (that value is only written at the end of the run).
 - Status page on phones: key figures in one row, the run as a compact step bar with one status line, all other

@@ -61,6 +61,8 @@ FIELDS: dict[str, Field] = {
                            "int", 0, 3, default="1"),
     "GROUP_TOPICS": Field("Auswahl", "Nach Themen gruppieren", "Digest in Rubriken gliedern.", "bool",
                           default="an"),
+    "MIX_TOPICS": Field("Auswahl", "Themen mischen", "Artikel abwechselnd aus verschiedenen Themen statt "
+                        "Rubrik für Rubrik; das Thema steht dann am Artikel.", "bool", default="aus"),
     # Welche Artikel
     "SELECT_FROM": Field("Quelle", "Kandidaten", "„unread“ = alle ungelesenen, „new“ = nur neue seit dem letzten Lauf.",
                          "choice", choices=("unread", "new"), default="unread"),

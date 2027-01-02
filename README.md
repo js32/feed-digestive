@@ -358,6 +358,11 @@ With `GROUP_TOPICS=true` (default) the summary model sorts the selected articles
 sections in one short extra call (titles and "why read" only). Articles that fit no group go under
 "Weitere Themen"; in `FEED_MODE=items` the topic is set as the entry's category.
 
+`MIX_TOPICS=true` mixes the topics instead: first the best article of each topic, then the second best,
+and so on, so two articles on the same topic rarely follow each other. The daily digest then has no section
+headings; each article shows its topic ("Thema: …"). With `GROUP_TOPICS=false` the topic comes from your
+interest profile, without the extra call.
+
 ### Topic feeds
 
 Besides the digest there is one feed per topic of your profile, with one entry per article:
@@ -572,6 +577,7 @@ API keys and endpoints (only the ones for your provider are needed):
 | `MAX_PER_TOPIC` | `3` | At most this many articles per topic at first; free seats go to other topics scoring up to one point below `MIN_SCORE`, and only then to more articles of the strong topics. The topic comes from the LLM while scoring (from the Laya topic list), else from Laya. `0` = off. |
 | `FLOOR_SCORE` | `3` | Never top up with articles scoring below this; the digest gets shorter instead. |
 | `GROUP_TOPICS` | `true` | Sort the digest into topic sections (one extra short call to the summary model). |
+| `MIX_TOPICS` | `false` | Alternate between topics instead of section by section; the topic is shown on each article. |
 | `EXPLORE_SLOTS` | `1` | Slots for a 🎲 random pick from just below the cut-off, against the filter bubble. `0` turns it off. |
 
 At most 3 articles per source feed are taken, unless that's needed to reach the minimum of `ARTICLES`.

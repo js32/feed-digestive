@@ -351,6 +351,7 @@ def snapshot(s: Settings) -> dict:
             "date": latest.get("date"),
             "generated_at": latest.get("generated_at"),
             "considered": latest.get("considered"),
+            "mixed": bool(latest.get("mixed")),
             "items": [{**{k: it.get(k) for k in ("digest_title", "title", "url", "feed", "score",
                                                    "why", "topic", "explore", "filler", "similar_to", "picked",
                                                    "interest_topic", "reasons")},

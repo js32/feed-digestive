@@ -467,6 +467,28 @@ def group_by_topic(chosen: list[dict], llm: LLM, lang: str) -> list[dict]:
     return out + [it for it in chosen if it.get("explore")]
 
 
+def mix_topics(chosen: list[dict]) -> list[dict]:
+    """Mischt die Auswahl reihum über die Themen: erst der beste Artikel jedes Themas, dann der
+    zweitbeste usw. – so stehen selten zwei Artikel desselben Themas hintereinander. Thema ist die
+    Rubrik (GROUP_TOPICS), sonst das Interessen-Thema; Artikel ohne Thema zählen je für sich.
+    Der Zufallsfund bleibt am Ende."""
+    regular = [it for it in chosen if not it.get("explore")]
+    by_score = lambda it: -(it.get("score") or 0)  # noqa: E731
+    groups: dict[str, list[dict]] = {}
+    for n, it in enumerate(sorted(regular, key=by_score)):
+        t = (it.get("topic") or "").strip()
+        if not t or t == OTHER_TOPICS:
+            t = (it.get("interest_topic") or "").strip() or f"\0{n}"
+        groups.setdefault(t.lower(), []).append(it)
+    queues = list(groups.values())  # eingefügt in Score-Reihenfolge: stärkstes Thema zuerst
+    out: list[dict] = []
+    while queues:
+        for q in queues:
+            out.append(q.pop(0))
+        queues = [q for q in queues if q]
+    return out + [it for it in chosen if it.get("explore")]
+
+
 def interest_topic(it: dict, topic_labels: list[str], by_feature: dict[str, str] | None = None) -> str | None:
     """Das Interessen-Thema eines Artikels in der Schreibweise aus deinem Profil – stabil über Tage,
     anders als die Rubrik-Überschriften im Digest. Grundlage der Themenfeeds.
@@ -744,6 +766,8 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
         for it in chosen:
             it["interest_topic"] = interest_topic(it, topics or [], topic_features)
             it["reasons"] = explain(it, s, it["interest_topic"])
+        if s.mix_topics:
+            chosen = mix_topics(chosen)
 
         local = now.astimezone(ZoneInfo(s.tz))
         digest = {
@@ -752,6 +776,7 @@ def _run(s: Settings, dry_run: bool = False) -> dict | None:
             "generated_at": now.isoformat(),
             # Einträge um Sekunden versetzt (FEED_MODE=items): Reader sortieren sonst gleiche Zeiten beliebig
             "ranked_times": True,
+            "mixed": s.mix_topics,  # Reihenfolge reihum über die Themen – keine Rubrik-Überschriften
             "considered": considered,
             "items": [
                 {"entry_id": it["id"], **{k: it.get(k) for k in (
